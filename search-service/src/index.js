@@ -1,0 +1,38 @@
+require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env'), override: true });
+
+const app    = require('./app');
+const { connectElasticsearch, client } = require('./config/elasticsearch');
+const { startConsumer, getChannel } = require('./config/rabbitmq');
+const logger = require('./utils/logger');
+const { registerGracefulShutdown } = require('./utils/gracefulShutdown');
+const { mountHealthRoutes, checks } = require('./utils/healthCheck');
+
+const PORT = process.env.PORT || 3005;
+
+async function startServer() {
+  try {
+    await connectElasticsearch();
+    await startConsumer();
+
+    mountHealthRoutes(app, 'search-service', {
+      elasticsearch: () => checks.elasticsearchCheck(client),
+      rabbitmq:      () => checks.rabbitmqCheck(getChannel()),
+    });
+
+    const server = app.listen(PORT, () => {
+      logger.info(`Search Service running on port ${PORT} [${process.env.NODE_ENV}]`);
+    });
+
+    registerGracefulShutdown(server, 'search-service', [
+      { name: 'Elasticsearch client', fn: () => client.close() },
+    ]);
+
+  } catch (err) {
+    logger.error('Failed to start Search Service:', err);
+    process.exit(1);
+  }
+}
+
+startServer();

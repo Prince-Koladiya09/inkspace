@@ -1,0 +1,277 @@
+version: '3.9'
+
+services:
+
+  # ─── INFRASTRUCTURE ──────────────────────────────────────────────────────
+
+  postgres-auth:
+    image: postgres:16-alpine
+    container_name: inkspace_postgres_auth
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       inkspace_auth
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: inkspace_secret
+    volumes:
+      - postgres_auth_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d inkspace_auth"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-comments:
+    image: postgres:16-alpine
+    container_name: inkspace_postgres_comments
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       inkspace_comments
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: inkspace_secret
+    volumes:
+      - postgres_comments_data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d inkspace_comments"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongodb:
+    image: mongo:7
+    container_name: inkspace_mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: inkspace_posts
+    volumes:
+      - mongodb_data:/data/db
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    container_name: inkspace_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER:     minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: inkspace_rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: inkspace
+      RABBITMQ_DEFAULT_PASS: inkspace_secret
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    ports:
+      - "5673:5672"
+      - "15672:15672"  # management UI
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.0
+    container_name: inkspace_elasticsearch
+    restart: unless-stopped
+    environment:
+      discovery.type:          single-node
+      xpack.security.enabled:  "false"
+      ES_JAVA_OPTS:            "-Xms512m -Xmx512m"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  # ─── MICROSERVICES ────────────────────────────────────────────────────────
+
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: inkspace_auth
+    restart: unless-stopped
+    environment:
+      PORT:                   3001
+      NODE_ENV:               production
+      DB_HOST:                postgres-auth
+      DB_PORT:                5432
+      DB_NAME:                inkspace_auth
+      DB_USER:                postgres
+      DB_PASSWORD:            inkspace_secret
+      JWT_ACCESS_SECRET:      inkspace_jwt_access_secret_change_me
+      JWT_REFRESH_SECRET:     inkspace_jwt_refresh_secret_change_me
+      JWT_ACCESS_EXPIRES_IN:  15m
+      JWT_REFRESH_EXPIRES_IN: 7d
+      ALLOWED_ORIGINS:        http://localhost:3000
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+    ports:
+      - "3001:3001"
+
+  post-service:
+    build:
+      context: ./post-service
+      dockerfile: Dockerfile
+    container_name: inkspace_post
+    restart: unless-stopped
+    environment:
+      PORT:              3002
+      NODE_ENV:          production
+      MONGO_URI:         mongodb://mongodb:27017/inkspace_posts
+      JWT_ACCESS_SECRET: inkspace_jwt_access_secret_change_me
+      RABBITMQ_URL:      amqp://inkspace:inkspace_secret@rabbitmq:5672
+      RABBITMQ_EXCHANGE: inkspace_events
+      AUTH_SERVICE_URL:  http://auth-service:3001
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "3002:3002"
+
+  comment-service:
+    build:
+      context: ./comment-service
+      dockerfile: Dockerfile
+    container_name: inkspace_comment
+    restart: unless-stopped
+    environment:
+      PORT:              3003
+      NODE_ENV:          production
+      DB_HOST:           postgres-comments
+      DB_PORT:           5432
+      DB_NAME:           inkspace_comments
+      DB_USER:           postgres
+      DB_PASSWORD:       inkspace_secret
+      JWT_ACCESS_SECRET: inkspace_jwt_access_secret_change_me
+      POST_SERVICE_URL:  http://post-service:3002
+    depends_on:
+      postgres-comments:
+        condition: service_healthy
+    ports:
+      - "3003:3003"
+
+  media-service:
+    build:
+      context: ./media-service
+      dockerfile: Dockerfile
+    container_name: inkspace_media
+    restart: unless-stopped
+    environment:
+      PORT:              3004
+      NODE_ENV:          production
+      S3_ENDPOINT:       http://minio:9000
+      S3_ACCESS_KEY:     minioadmin
+      S3_SECRET_KEY:     minioadmin
+      S3_BUCKET:         inkspace-media
+      S3_REGION:         us-east-1
+      S3_PUBLIC_URL:     http://localhost:9000/inkspace-media
+      JWT_ACCESS_SECRET: inkspace_jwt_access_secret_change_me
+      MAX_FILE_SIZE:     5242880
+    depends_on:
+      minio:
+        condition: service_healthy
+    ports:
+      - "3004:3004"
+
+  search-service:
+    build:
+      context: ./search-service
+      dockerfile: Dockerfile
+    container_name: inkspace_search
+    restart: unless-stopped
+    environment:
+      PORT:                3005
+      NODE_ENV:            production
+      ELASTICSEARCH_URL:   http://elasticsearch:9200
+      ELASTICSEARCH_INDEX: inkspace_posts
+      RABBITMQ_URL:        amqp://inkspace:inkspace_secret@rabbitmq:5672
+      RABBITMQ_EXCHANGE:   inkspace_events
+      RABBITMQ_QUEUE:      search_service_queue
+      JWT_ACCESS_SECRET:   inkspace_jwt_access_secret_change_me
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "3005:3005"
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: inkspace_gateway
+    restart: unless-stopped
+    environment:
+      PORT:                8080
+      NODE_ENV:            production
+      AUTH_SERVICE_URL:    http://auth-service:3001
+      POST_SERVICE_URL:    http://post-service:3002
+      COMMENT_SERVICE_URL: http://comment-service:3003
+      MEDIA_SERVICE_URL:   http://media-service:3004
+      SEARCH_SERVICE_URL:  http://search-service:3005
+      JWT_ACCESS_SECRET:   inkspace_jwt_access_secret_change_me
+      ALLOWED_ORIGINS:     http://localhost:3000
+    depends_on:
+      - auth-service
+      - post-service
+      - comment-service
+      - media-service
+      - search-service
+    ports:
+      - "8080:8080"
+# ─── FRONTEND ────────────────────────────────────────────────────────────
+ 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: inkspace_frontend
+    restart: unless-stopped
+    environment:
+      # Points to gateway — inside Docker network use service name
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+    depends_on:
+      - api-gateway
+    ports:
+      - "3000:3000"
+      
+volumes:
+  postgres_auth_data:
+  postgres_comments_data:
+  mongodb_data:
+  minio_data:
+  rabbitmq_data:
+  elasticsearch_data:
