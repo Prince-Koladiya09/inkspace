@@ -7,7 +7,7 @@ const PostSchema = new mongoose.Schema(
     slug: { type: String, unique: true, index: true },
     body: { type: String, required: true },          // rich-text HTML / markdown
     excerpt: { type: String, maxlength: 500 },
-    coverImageUrl: { type: String },
+
     status: {
       type: String,
       enum: ['draft', 'published', 'archived'],

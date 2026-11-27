@@ -80,10 +80,10 @@ async function myPosts(req, res, next) {
 // POST /api/posts — create post
 async function createPost(req, res, next) {
   try {
-    const { title, body, excerpt, coverImageUrl, tags, seo, status, scheduledAt } = req.body;
+    const { title, body, excerpt, tags, seo, status, scheduledAt } = req.body;
 
     const post = await Post.create({
-      title, body, excerpt, coverImageUrl,
+      title, body, excerpt,
       tags: tags || [],
       seo: seo || {},
       status: status === 'published' ? 'published' : 'draft',
@@ -123,7 +123,7 @@ async function updatePost(req, res, next) {
       return res.status(403).json({ success: false, message: 'Forbidden' });
     }
 
-    const { title, body, excerpt, coverImageUrl, tags, seo, status, scheduledAt } = req.body;
+    const { title, body, excerpt, tags, seo, status, scheduledAt } = req.body;
     const wasPublished = post.status === 'published';
 
     // Save current body as revision before overwriting
@@ -135,7 +135,7 @@ async function updatePost(req, res, next) {
     if (title)          post.title          = title;
     if (body)           post.body           = body;
     if (excerpt)        post.excerpt        = excerpt;
-    if (coverImageUrl !== undefined) post.coverImageUrl = coverImageUrl;
+
     if (tags)           post.tags           = tags;
     if (seo)            post.seo            = { ...post.seo, ...seo };
     if (status)         post.status         = status;

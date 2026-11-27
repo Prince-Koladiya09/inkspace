@@ -14,7 +14,7 @@ const createPostRules = [
   body('tags').optional().isArray({ max: 10 }).withMessage('Max 10 tags allowed'),
   body('tags.*').optional().isString().isLength({ min: 1, max: 30 }),
   body('status').optional().isIn(['draft', 'published']),
-  body('coverImageUrl').optional().isURL(),
+
 ];
 
 const updatePostRules = [
@@ -23,7 +23,7 @@ const updatePostRules = [
   body('excerpt').optional().trim().isLength({ max: 500 }),
   body('tags').optional().isArray({ max: 10 }),
   body('status').optional().isIn(['draft', 'published', 'archived']),
-  body('coverImageUrl').optional().isURL(),
+
 ];
 
 module.exports = { validate, createPostRules, updatePostRules };
