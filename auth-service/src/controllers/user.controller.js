@@ -15,11 +15,11 @@ async function getProfile(req, res, next) {
 
 async function updateProfile(req, res, next) {
   try {
-    const { fullName, bio, avatarUrl } = req.body;
+    const { fullName, bio } = req.body;
     const updated = await UserModel.updateById(req.user.sub, {
       full_name: fullName,
       bio,
-      avatar_url: avatarUrl,
+
     });
     res.json({ success: true, data: { user: updated } });
   } catch (err) {

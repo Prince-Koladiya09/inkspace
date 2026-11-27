@@ -1,6 +1,6 @@
 const { query } = require('../config/db');
 
-const SAFE_COLUMNS = 'id, email, username, role, full_name, bio, avatar_url, is_active, is_verified, created_at, updated_at';
+const SAFE_COLUMNS = 'id, email, username, role, full_name, bio, is_active, is_verified, created_at, updated_at';
 
 async function findByEmail(email) {
   const result = await query(
@@ -37,7 +37,7 @@ async function create({ email, username, password, fullName, role = 'reader' }) 
 }
 
 async function updateById(id, fields) {
-  const allowed = ['full_name', 'bio', 'avatar_url', 'is_verified'];
+  const allowed = ['full_name', 'bio', 'is_verified'];
   const updates = [];
   const values = [];
   let idx = 1;

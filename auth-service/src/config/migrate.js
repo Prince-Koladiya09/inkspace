@@ -14,7 +14,7 @@ const migrations = `
                   CHECK (role IN ('admin', 'editor', 'contributor', 'reader')),
     full_name   VARCHAR(100),
     bio         TEXT,
-    avatar_url  VARCHAR(500),
+
     is_active   BOOLEAN NOT NULL DEFAULT TRUE,
     is_verified BOOLEAN NOT NULL DEFAULT FALSE,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
