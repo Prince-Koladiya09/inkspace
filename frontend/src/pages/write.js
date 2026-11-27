@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { postsApi, mediaApi } from '../utils/api';
+import { postsApi } from '../utils/api';
 import { useAuth } from '../utils/AuthContext';
 
 export default function WritePage() {
@@ -9,10 +9,9 @@ export default function WritePage() {
   const { edit } = router.query;
 
   const [form, setForm] = useState({
-    title: '', body: '', excerpt: '', tags: '', status: 'draft', coverImageUrl: '',
+    title: '', body: '', excerpt: '', tags: '', status: 'draft',
   });
   const [saving, setSaving]     = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [error, setError]       = useState('');
   const [saved, setSaved]       = useState('');
 
@@ -28,7 +27,6 @@ export default function WritePage() {
             excerpt:       post.excerpt || '',
             tags:          post.tags?.join(', ') || '',
             status:        post.status || 'draft',
-            coverImageUrl: post.coverImageUrl || '',
           });
         }
       }).catch(console.error);
@@ -49,22 +47,7 @@ export default function WritePage() {
     );
   }
 
-  async function handleImageUpload(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('folder', 'covers');
-      const { data } = await mediaApi.upload(fd);
-      setForm(f => ({ ...f, coverImageUrl: data.data.url }));
-    } catch (err) {
-      setError('Image upload failed. Please try again.');
-    } finally {
-      setUploading(false);
-    }
-  }
+
 
   async function handleSave(status) {
     if (!form.title.trim()) { setError('Title is required.'); return; }
@@ -78,7 +61,6 @@ export default function WritePage() {
         excerpt:       form.excerpt,
         tags:          form.tags.split(',').map(t => t.trim()).filter(Boolean),
         status,
-        coverImageUrl: form.coverImageUrl || undefined,
       };
 
       if (edit) {
@@ -115,34 +97,6 @@ export default function WritePage() {
       {error && <div className="alert alert-error">{error}</div>}
       {saved && <div className="alert alert-success">{saved}</div>}
 
-      {/* Cover image */}
-      <div style={{ marginBottom: '1.5rem' }}>
-        {form.coverImageUrl ? (
-          <div style={{ position: 'relative', borderRadius: 'var(--radius-lg)', overflow: 'hidden', marginBottom: '0.75rem' }}>
-            <img src={form.coverImageUrl} alt="Cover" style={{ width: '100%', height: '200px', objectFit: 'cover' }} />
-            <button
-              onClick={() => setForm(f => ({ ...f, coverImageUrl: '' }))}
-              style={{
-                position: 'absolute', top: '0.5rem', right: '0.5rem',
-                background: 'rgba(0,0,0,0.6)', color: '#fff',
-                padding: '0.3rem 0.6rem', borderRadius: 'var(--radius)', fontSize: '0.8rem',
-              }}
-            >
-              Remove
-            </button>
-          </div>
-        ) : (
-          <label style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            height: '100px', border: '2px dashed var(--border)', borderRadius: 'var(--radius-lg)',
-            cursor: 'pointer', fontSize: '0.875rem', color: 'var(--text-3)',
-            marginBottom: '0.75rem',
-          }}>
-            {uploading ? 'Uploading...' : '+ Add cover image'}
-            <input type="file" accept="image/*" onChange={handleImageUpload} style={{ display: 'none' }} />
-          </label>
-        )}
-      </div>
 
       {/* Title */}
       <input

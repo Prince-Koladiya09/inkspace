@@ -79,16 +79,7 @@ export default function PostCard({ post }) {
           </div>
         </div>
 
-        {/* Cover image */}
-        {post.coverImageUrl && (
-          <div style={{
-            width: '100px', height: '70px', flexShrink: 0,
-            borderRadius: 'var(--radius)', overflow: 'hidden',
-            background: 'var(--bg-2)',
-          }}>
-            <img src={post.coverImageUrl} alt={post.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-          </div>
-        )}
+
       </div>
     </article>
   );

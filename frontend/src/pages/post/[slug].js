@@ -109,12 +109,7 @@ export default function PostPage() {
         )}
       </div>
 
-      {/* Cover image */}
-      {post.coverImageUrl && (
-        <div style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', marginBottom: '2.5rem' }}>
-          <img src={post.coverImageUrl} alt={post.title} style={{ width: '100%', maxHeight: '400px', objectFit: 'cover' }} />
-        </div>
-      )}
+
 
       {/* Body */}
       <div
