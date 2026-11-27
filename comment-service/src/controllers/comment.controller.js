@@ -59,7 +59,7 @@ async function createComment(req, res, next) {
       authorId:       req.user.sub,
       authorUsername: req.user.username,
       authorName:     req.user.fullName,
-      authorAvatar:   req.user.avatarUrl,
+
     });
 
     await notifyPostService(postId, 1);

@@ -23,7 +23,7 @@ const sql = `
     author_id        VARCHAR(255) NOT NULL,
     author_username  VARCHAR(100) NOT NULL,
     author_name      VARCHAR(150),
-    author_avatar    VARCHAR(500),
+
     body             TEXT NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000),
     is_edited        BOOLEAN NOT NULL DEFAULT FALSE,
     is_deleted       BOOLEAN NOT NULL DEFAULT FALSE,

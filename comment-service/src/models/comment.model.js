@@ -1,11 +1,11 @@
 const { query } = require('../config/db');
 
-async function createComment({ postId, parentId, authorId, authorUsername, authorName, authorAvatar, body }) {
+async function createComment({ postId, parentId, authorId, authorUsername, authorName, body }) {
   const result = await query(
-    `INSERT INTO comments (post_id, parent_id, author_id, author_username, author_name, author_avatar, body)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO comments (post_id, parent_id, author_id, author_username, author_name, body)
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING *`,
-    [postId, parentId || null, authorId, authorUsername, authorName, authorAvatar, body]
+    [postId, parentId || null, authorId, authorUsername, authorName, body]
   );
   return result.rows[0];
 }
