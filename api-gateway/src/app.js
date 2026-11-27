@@ -28,8 +28,6 @@ app.use(cors({
   exposedHeaders: ['X-Correlation-ID', 'X-Request-ID', 'X-API-Version', 'X-RateLimit-Limit', 'X-RateLimit-Remaining'],
 }));
 
-// ── Body parsing (only for non-proxy routes) ────────────────────
-app.use(express.json({ limit: '10kb' }));
 
 // ── Distributed tracing — must be first ────────────────────────
 app.use(tracingMiddleware);
@@ -45,7 +43,7 @@ const SERVICES = {
   auth:    process.env.AUTH_SERVICE_URL    || 'http://localhost:3001',
   post:    process.env.POST_SERVICE_URL    || 'http://localhost:3002',
   comment: process.env.COMMENT_SERVICE_URL || 'http://localhost:3003',
-  media:   process.env.MEDIA_SERVICE_URL   || 'http://localhost:3004',
+
   search:  process.env.SEARCH_SERVICE_URL  || 'http://localhost:3005',
 };
 
@@ -53,6 +51,8 @@ const SERVICES = {
 function makeProxy(serviceUrl) {
   return proxy(serviceUrl, {
     proxyReqPathResolver: (req) => req.originalUrl,
+
+    parseReqBody: false,
 
     // Forward tracing headers to downstream service
     proxyReqOptDecorator: (proxyReqOpts, srcReq) => {
@@ -167,11 +167,7 @@ app.patch ('/api/comments/:id',        authenticate, makeProxy(SERVICES.comment)
 app.delete('/api/comments/:id',        authenticate, makeProxy(SERVICES.comment));
 app.post  ('/api/comments/:id/like',   authenticate, makeProxy(SERVICES.comment));
 
-// ── MEDIA SERVICE routes ────────────────────────────────────────
-app.post  ('/api/media/upload',          uploadLimiter, authenticate, makeProxy(SERVICES.media));
-app.post  ('/api/media/upload-multiple', uploadLimiter, authenticate, makeProxy(SERVICES.media));
-app.get   ('/api/media/presign',         authenticate, makeProxy(SERVICES.media));
-app.delete('/api/media',                 authenticate, makeProxy(SERVICES.media));
+
 
 // ── SEARCH SERVICE routes ───────────────────────────────────────
 app.get   ('/api/search',               searchLimiter, optionalAuth, makeProxy(SERVICES.search));
