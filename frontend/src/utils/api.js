@@ -18,14 +18,29 @@ api.interceptors.request.use((config) => {
 });
 
 // Auto refresh token on 401
+// Auto refresh token on 401
 api.interceptors.response.use(
   (res) => res,
   async (err) => {
     const original = err.config;
-    if (err.response?.status === 401 && !original._retry) {
+
+    // Never try to refresh for these routes
+    const skipRoutes = [
+      '/api/auth/refresh',
+      '/api/auth/login',
+      '/api/auth/register',
+      '/api/auth/me',
+    ];
+    const shouldSkip = skipRoutes.some(route => original?.url?.includes(route));
+
+    if (err.response?.status === 401 && !original._retry && !shouldSkip) {
       original._retry = true;
       try {
-        const { data } = await axios.post(`${API_URL}/api/auth/refresh`, {}, { withCredentials: true });
+        const { data } = await axios.post(
+          `${API_URL}/api/auth/refresh`,
+          {},
+          { withCredentials: true }
+        );
         const newToken = data.data.accessToken;
         localStorage.setItem('accessToken', newToken);
         original.headers.Authorization = `Bearer ${newToken}`;
@@ -78,49 +93,6 @@ export const searchApi = {
   search: (params) => api.get('/api/search', { params }),
 };
 
-// ─── Media ──────────────────────────────────────────
-// ─── Media ──────────────────────────────────────────
-export const mediaApi = {
-  // Single file upload with optional folder and quality
-  upload: (file, folder = 'covers', quality = 80) => {
-    const formData = new FormData();
-    formData.append('file', file); // ✅ Must be 'file' (matches Postman)
-    formData.append('folder', folder);
-    formData.append('quality', quality.toString());
-    
-    return api.post('/api/media/upload', formData, {
-      headers: { 
-        'Content-Type': 'multipart/form-data',
-      },
-      timeout: 30000,
-      maxContentLength: Infinity,
-      maxBodyLength: Infinity,
-    });
-  },
-  
-  // Upload multiple files
-  uploadMultiple: (files, folder = 'covers', quality = 80) => {
-    const formData = new FormData();
-    files.forEach(file => {
-      formData.append('files', file);
-    });
-    formData.append('folder', folder);
-    formData.append('quality', quality.toString());
-    
-    return api.post('/api/media/upload-multiple', formData, {
-      headers: { 
-        'Content-Type': 'multipart/form-data',
-      },
-      timeout: 30000,
-    });
-  },
-  
-  // Delete file
-  delete: (key) => api.delete('/api/media', { data: { key } }),
-  
-  // Get presigned URL for upload
-  getPresign: (filename, folder = 'covers') => 
-    api.get('/api/media/presign', { params: { filename, folder } }),
-};
+
 
 export default api;
