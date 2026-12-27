@@ -11,6 +11,7 @@ export default function WritePage() {
   const [form, setForm] = useState({
     title: '', body: '', excerpt: '', tags: '', status: 'draft', coverImageUrl: '',
   });
+  const [schedule, setSchedule] = useState('');
   const [saving, setSaving]     = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError]       = useState('');
@@ -22,6 +23,10 @@ export default function WritePage() {
       postsApi.editable(edit).then(({ data }) => {
         const post = data.data.post;
         if (post) {
+          if (post.scheduledAt) {
+            const date = new Date(post.scheduledAt);
+            setSchedule(new Date(date - date.getTimezoneOffset()*60000).toISOString().slice(0,16));
+          }
           setForm({
             title:         post.title || '',
             body:          post.body  || '',
@@ -75,6 +80,7 @@ export default function WritePage() {
         excerpt:       form.excerpt,
         tags:          form.tags.split(',').map(t => t.trim()).filter(Boolean),
         status,
+        scheduledAt: status === 'draft' && schedule ? new Date(schedule).toISOString() : null,
         coverImageUrl: form.coverImageUrl || undefined,
       };
 
@@ -162,6 +168,9 @@ export default function WritePage() {
         style={{ marginBottom: '1rem', fontSize: '0.9rem' }}
       />
 
+      <label>Publish saved draft automatically (local time)
+        <input type="datetime-local" value={schedule} onChange={e => setSchedule(e.target.value)} />
+      </label>
       {/* Tags */}
       <input
         value={form.tags}

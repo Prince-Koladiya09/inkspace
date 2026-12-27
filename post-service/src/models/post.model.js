@@ -47,6 +47,7 @@ const PostSchema = new mongoose.Schema(
 // Auto-generate slug from title
 PostSchema.pre('save', async function (next) {
   // Coalesce changes into the latest desired search state in this document's atomic write.
+  if (this.status !== 'draft') this.scheduledAt = undefined;
   if (this.status === 'published' || this.isModified('status')) {
     this.pendingSync = true;
     this.syncVersion = Math.max(Date.now(), (this.syncVersion || 0) + 1);

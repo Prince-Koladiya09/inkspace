@@ -127,7 +127,7 @@ async function updatePost(req, res, next) {
     if (tags)           post.tags           = tags;
     if (seo)            post.seo            = { ...post.seo, ...seo };
     if (status)         post.status         = status;
-    if (scheduledAt)    post.scheduledAt    = scheduledAt;
+    if (scheduledAt !== undefined)    post.scheduledAt    = scheduledAt;
 
     await post.save();
 

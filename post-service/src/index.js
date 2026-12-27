@@ -17,6 +17,14 @@ async function startServer() {
     await connectDB();
     await connectRabbitMQ();
     const schedule = require('../../shared/worker');
+    const stopPublishing = schedule(async function publishDue() {
+      const Post = require('./models/post.model');
+      const due = await Post.find({ status: 'draft', scheduledAt: { $lte: new Date() } }).limit(50);
+      for (const post of due) {
+        post.status = 'published';
+        await post.save(); // optimistic concurrency protects concurrent edits
+      }
+    }, 15000, logger);
     const stopSync = schedule(require('./outbox').flush, 2000, logger);
 
     // Mount health routes
@@ -30,6 +38,7 @@ async function startServer() {
     });
 
     registerGracefulShutdown(server, 'post-service', [
+      { name: 'Scheduler', fn: stopPublishing },
       { name: 'Index sync', fn: stopSync },
       { name: 'MongoDB connection', fn: () => mongoose.connection.close() },
     ]);
