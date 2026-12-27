@@ -13,7 +13,7 @@ export default function Library() {
     if (!user) return;
     let cancelled = false;
     setPosts([]);
-    setMessage('Loading?');
+    setMessage('Loading...');
     api.get('/api/library/feed/'+tab).then(({data}) => {
       if (cancelled) return;
       setPosts(data.posts);

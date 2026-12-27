@@ -115,7 +115,7 @@ export default function WritePage() {
         setSaved(status === 'published' ? 'Published!' : 'Draft saved!');
         if (status === 'draft') await router.replace('/write?edit=' + data.data.post._id);
         if (status === 'published') {
-          setTimeout(() => router.push(`/post/${data.data.post.slug}`), 800);
+          await router.push(`/post/${data.data.post.slug}`);
         }
       }
       setDirty(false);

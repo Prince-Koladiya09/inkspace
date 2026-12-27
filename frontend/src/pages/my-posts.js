@@ -16,6 +16,8 @@ export default function MyPosts() {
   const [posts, setPosts]     = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter]   = useState('all');
+  const [page,setPage] = useState(1);
+  const [pages,setPages] = useState(1);
   const [deleting, setDeleting] = useState(null);
 
   useEffect(() => {
@@ -26,11 +28,11 @@ export default function MyPosts() {
     if (!user) return;
     setLoading(true);
     const params = filter !== 'all' ? { status: filter } : {};
-    postsApi.my(params)
-      .then(({ data }) => setPosts(data.data.posts))
+    postsApi.my({...params,page})
+      .then(({ data }) => { setPages(data.data.pagination.totalPages); setPosts(data.data.posts); })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [user, filter]);
+  }, [user, filter, page]);
 
   async function handleDelete(id) {
     if (!confirm('Delete this post permanently?')) return;
@@ -63,7 +65,7 @@ export default function MyPosts() {
         {['all', 'published', 'draft', 'archived'].map(s => (
           <button
             key={s}
-            onClick={() => setFilter(s)}
+            onClick={() => {setPage(1);setFilter(s);}}
             style={{
               background: 'none', borderRadius: 0,
               padding: '0.5rem 1rem',
@@ -123,7 +125,7 @@ export default function MyPosts() {
                     {post.commentCount > 0 && <span>{post.commentCount} comments</span>}
                     <span>{post.readingTimeMinutes || 1} min read</span>
                   </div>
-                  <small>{post.metrics|.read || 0} signed-in readers | {post.metrics|.like || 0} likes | {post.metrics|.bookmark || 0} saves</small>
+                  <small>{post.metrics?.read || 0} signed-in readers | {post.metrics?.like || 0} likes | {post.metrics?.bookmark || 0} saves</small>
                 </div>
 
                 {/* Actions */}
@@ -154,6 +156,10 @@ export default function MyPosts() {
           })}
         </div>
       )}
+      <nav style={{display:'flex', justifyContent:'space-between',marginTop:20}}>
+        <button className="btn btn-ghost" disabled={page===1} onClick={()=>setPage(page-1)}>Previous</button>
+        <button className="btn btn-ghost" disabled={page>=pages} onClick={()=>setPage(page+1)}>Next</button>
+      </nav>
     </div>
   );
 }

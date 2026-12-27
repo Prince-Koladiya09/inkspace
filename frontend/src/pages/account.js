@@ -22,7 +22,7 @@ export default function Account() {
   return <form onSubmit={submit} className="container-narrow" style={{display:'grid',gap:20,paddingBlock:48}}>
     <h1>{link?.purpose==='verify'?'Verify email':'Reset password'}</h1>
     {!link && <label>Email<input name="email" type="email" required/></label>}
-    {link?.purpose==='reset' && <label>New password (8?72 characters with uppercase, lowercase and a number)
+    {link?.purpose==='reset' && <label>New password (8 to 72 characters with uppercase, lowercase and a number)
       <input name="password" type="password" required minLength={8} maxLength={72}/></label>}
     <button className="btn btn-primary">{link?'Confirm':'Send reset link'}</button>
     <p role="status">{message}</p><Link href="/login">Sign in</Link>
