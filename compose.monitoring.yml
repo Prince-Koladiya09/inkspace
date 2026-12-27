@@ -1,0 +1,18 @@
+services:
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - metrics:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set GRAFANA_PASSWORD}
+    ports: ["127.0.0.1:3030:3000"]
+    volumes:
+      - ./ops/grafana:/etc/grafana/provisioning:ro
+      - dashboards:/var/lib/grafana
+volumes:
+  metrics:
+  dashboards:

@@ -1,0 +1,71 @@
+{
+  "title": "InkSpace gateway",
+  "uid": "inkspace-gateway",
+  "schemaVersion": 39,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Requests per second",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "h": 8,
+        "w": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "inkspace"
+      },
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(inkspace_http_seconds_count[5m]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "95th percentile latency in seconds",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "h": 8,
+        "w": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "inkspace"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(inkspace_http_seconds_bucket[5m])))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Open circuits",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "h": 8,
+        "w": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "inkspace"
+      },
+      "targets": [
+        {
+          "expr": "inkspace_circuit_open",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

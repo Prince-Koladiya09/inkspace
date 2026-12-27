@@ -83,6 +83,7 @@ function makeProxy(serviceUrl) {
 
 // ── Health & observability routes (before rate limiting) ────────
 mountHealthRoutes(app, 'api-gateway');
+require('./middleware/metrics')(app);
 
 // Aggregate health of ALL downstream services
 app.get('/health/all', async (req, res) => {
