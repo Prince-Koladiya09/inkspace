@@ -15,4 +15,15 @@ router.patch('/me', authenticate, updateProfileRules, validate, UserController.u
 // Admin only
 router.get('/', authenticate, authorize('admin'), UserController.listUsers);
 
+router.patch('/:id/role', authenticate, authorize('admin'), async (req, res, next) => {
+  if (!['reader','editor','contributor'].includes(req.body.role)) return res.sendStatus(400);
+  try {
+    const result = await require('../config/db').query(
+      "UPDATE users SET role=$1 WHERE id=$2 AND role <> 'admin' RETURNING id",
+      [req.body.role, req.params.id]
+    );
+    res.sendStatus(result.rowCount ? 204 : 404);
+  } catch (err) { next(err); }
+});
+
 module.exports = router;

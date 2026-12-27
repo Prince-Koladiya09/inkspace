@@ -9,4 +9,14 @@ router.patch('/:id', authenticate, updateCommentRules, validate, CommentControll
 router.delete('/:id', authenticate, CommentController.deleteComment);
 router.post('/:id/like', authenticate, CommentController.likeComment);
 
+router.get('/moderation/recent', authenticate, async (req, res, next) => {
+  if (req.user.role !== 'admin') return res.sendStatus(403);
+  try {
+    const { rows } = await require('../config/db').query(
+      'SELECT id, author_username, body FROM comments WHERE NOT is_deleted ORDER BY created_at DESC LIMIT 50'
+    );
+    res.json({ comments: rows });
+  } catch (err) { next(err); }
+});
+
 module.exports = router;

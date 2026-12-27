@@ -45,7 +45,7 @@ async function listUsers(req, res, next) {
     }
 
     const countRes = await query(
-      `SELECT COUNT(*) FROM users ${whereClause}`,
+      `SELECT COUNT(*) FROM users ${whereClause.replace('$3', '$1')}`,
       role ? [role] : []
     );
 

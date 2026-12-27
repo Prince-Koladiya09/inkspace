@@ -148,6 +148,8 @@ app.patch('/api/auth/change-password',authenticate, makeProxy(SERVICES.auth));
 
 // User routes
 app.get  ('/api/users/:username/profile', apiLimiter, makeProxy(SERVICES.auth));
+app.get('/api/comments/moderation/recent', authenticate, requireRole('admin'), makeProxy(SERVICES.comment));
+app.patch('/api/users/:id/role', authenticate, requireRole('admin'), makeProxy(SERVICES.auth));
 app.patch('/api/users/me',                authenticate, makeProxy(SERVICES.auth));
 app.get  ('/api/users',                   authenticate, requireRole('admin'), makeProxy(SERVICES.auth));
 
