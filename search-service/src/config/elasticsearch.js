@@ -81,8 +81,17 @@ async function ensureIndex() {
   }
 }
 
+// Keep a minimal deletion marker so delayed deliveries cannot revive removed articles.
+async function writeVersioned(request, version) {
+  try {
+    await client.index({ ...request, ...(version ? { version, version_type: 'external_gte' } : {}) });
+  } catch (err) {
+    if (!version || err.meta?.statusCode !== 409) throw err;
+  }
+}
+
 async function indexPost(post) {
-  await client.index({
+  await writeVersioned({
     index: INDEX,
     id:    post.postId || post._id?.toString(),
     document: {
@@ -97,11 +106,14 @@ async function indexPost(post) {
       publishedAt:    post.publishedAt,
       viewCount:      post.viewCount || 0,
     },
-  });
+  }, post.version);
   logger.info('Post indexed', { postId: post.postId || post._id });
 }
 
-async function removePost(postId) {
+async function removePost(postId, version) {
+  if (version) {
+    return writeVersioned({ index: INDEX, id: postId, document: { removed: true } }, version);
+  }
   try {
     await client.delete({ index: INDEX, id: postId });
     logger.info('Post removed from index', { postId });
@@ -135,9 +147,7 @@ async function searchPosts({ query, tags, authorUsername, page = 1, limit = 10 }
   }
 
   const body = {
-    query: must.length || filter.length
-      ? { bool: { must, filter } }
-      : { match_all: {} },
+    query: { bool: { must, filter, must_not: [{ term: { removed: true } }] } },
     sort: query
       ? [{ _score: 'desc' }, { publishedAt: 'desc' }]
       : [{ publishedAt: 'desc' }],
