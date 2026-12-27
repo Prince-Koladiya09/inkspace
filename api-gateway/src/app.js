@@ -166,7 +166,7 @@ app.delete('/api/posts/:id',         authenticate, makeProxy(SERVICES.post));
 app.patch ('/api/posts/:id/publish', authenticate, makeProxy(SERVICES.post));
 
 // Tag routes
-app.get('/api/tags',            apiLimiter, makeProxy(SERVICES.post));
+app.get('/api/tags', apiLimiter, require('./config/redis').tags, makeProxy(SERVICES.post));
 app.get('/api/tags/:tag/posts', apiLimiter, makeProxy(SERVICES.post));
 
 // ── COMMENT SERVICE routes ──────────────────────────────────────

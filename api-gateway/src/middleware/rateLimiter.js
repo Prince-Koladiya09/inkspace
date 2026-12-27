@@ -1,11 +1,7 @@
 const rateLimit = require('express-rate-limit');
 
-/**
- * Rate limiting middleware
- * Uses in-memory store by default (works without Redis)
- * To use Redis: npm install rate-limit-redis ioredis
- * then pass store option
- */
+const { RedisStore } = require('rate-limit-redis');
+const { client } = require('../config/redis');
 
 // ── Rate limit tiers ────────────────────────────────────────────
 const TIERS = {
@@ -20,17 +16,16 @@ function buildLimiter(tier, options = {}) {
   const config = TIERS[tier];
 
   return rateLimit({
+    store: client ? new RedisStore({
+      prefix: 'inkspace:limit:' + tier + ':',
+      sendCommand: (...args) => client.call(...args)
+    }) : undefined,
     windowMs: config.windowMs,
     max:      config.max,
     standardHeaders: true,   // Return X-RateLimit-* headers
     legacyHeaders:   false,
 
     // Key by user ID if authenticated, otherwise by IP
-    keyGenerator: (req) => {
-      const userId = req.headers['x-user-id'];
-      return userId ? `user:${userId}` : `ip:${req.ip}`;
-    },
-
     handler: (req, res) => {
       const retryAfter = Math.ceil(config.windowMs / 1000);
       res.set('Retry-After', String(retryAfter));
