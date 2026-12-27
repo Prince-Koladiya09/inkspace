@@ -21,6 +21,12 @@ const migrations = `
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );
 
+  CREATE TABLE IF NOT EXISTS account_links (
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    purpose text NOT NULL, digest text UNIQUE NOT NULL, expires_at timestamptz NOT NULL,
+    PRIMARY KEY(user_id,purpose)
+  );
+
   CREATE TABLE IF NOT EXISTS refresh_tokens (
     id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,

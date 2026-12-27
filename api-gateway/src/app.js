@@ -138,6 +138,7 @@ app.use('/api/*/internal/*', (req, res) => {
 });
 
 // ── AUTH SERVICE routes ─────────────────────────────────────────
+app.post('/api/auth/account/:action', authLimiter, makeProxy(SERVICES.auth));
 app.post('/api/auth/register',        authLimiter, makeProxy(SERVICES.auth));
 app.post('/api/auth/login',           authLimiter, makeProxy(SERVICES.auth));
 app.post('/api/auth/refresh',         authLimiter, makeProxy(SERVICES.auth));

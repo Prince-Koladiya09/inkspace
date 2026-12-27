@@ -72,6 +72,7 @@ export default function Login() {
         </div>
 
         <p style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.875rem', color: 'var(--text-2)' }}>
+          <Link href="/account">Forgot password?</Link><br/>
           No account?{' '}
           <Link href="/register" style={{ fontWeight: 600, color: 'var(--text)' }}>Create one free</Link>
         </p>

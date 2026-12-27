@@ -8,6 +8,7 @@ const {
   changePasswordRules,
 } = require('../validators/auth.validator');
 
+router.use('/account', require('./account'));
 // Public
 router.post('/register', registerRules, validate, AuthController.register);
 router.post('/login',    loginRules,    validate, AuthController.login);
