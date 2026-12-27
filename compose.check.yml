@@ -1,0 +1,42 @@
+services:
+  mailpit:
+    ports: !reset []
+  postgres-auth:
+    container_name: !reset null
+    ports: !reset []
+  postgres-comments:
+    container_name: !reset null
+    ports: !reset []
+  mongodb:
+    container_name: !reset null
+    ports: !reset []
+  minio:
+    container_name: !reset null
+    ports: !reset []
+  rabbitmq:
+    container_name: !reset null
+    ports: !reset []
+  elasticsearch:
+    container_name: !reset null
+    ports: !reset []
+  api-gateway:
+    container_name: !reset null
+    ports: !override ["127.0.0.1:18080:8080"]
+  frontend:
+    container_name: !reset null
+    ports: !override ["127.0.0.1:13000:3000"]
+  post-service:
+    container_name: !reset null
+    ports: !reset []
+  auth-service:
+    container_name: !reset null
+    ports: !reset []
+  media-service:
+    container_name: !reset null
+    ports: !reset []
+  comment-service:
+    container_name: !reset null
+    ports: !reset []
+  search-service:
+    container_name: !reset null
+    ports: !reset []

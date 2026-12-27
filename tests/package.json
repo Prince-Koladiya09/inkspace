@@ -3,6 +3,8 @@
   "private": true,
   "scripts": {
     "test": "node --test *.test.js",
+    "test:load": "node stack.js --load",
+    "test:durability": "node --test durability.test.js",
     "test:flows": "node --test flows.test.js"
   }
 }

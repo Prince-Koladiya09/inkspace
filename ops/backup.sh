@@ -9,6 +9,6 @@ for db in auth comments; do
 done
 docker compose exec -T mongodb mongodump --db inkspace_posts --gzip --archive > "$dir/posts.gz"
 # Media is a volume snapshot. Quiesce uploads for a consistent capture.
-docker run --rm --volumes-from "$(docker compose ps -q minio):ro" alpine:3.21 tar -C /data -cf - . > "$dir/media.tar"
+docker run --rm --volumes-from "$(docker compose ps -q minio):ro" alpine:3.21 tar -C /bitnami/minio/data -cf - . > "$dir/media.tar"
 (cd "$dir" && sha256sum auth.dump comments.dump posts.gz media.tar > SHA256SUMS)
 echo "Backup complete in $dir"
