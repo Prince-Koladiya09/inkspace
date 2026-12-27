@@ -3,9 +3,14 @@ x-tracing: &tracing
   OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
   OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://jaeger:4318/v1/traces
   OTEL_METRICS_EXPORTER: none
-  OTEL_LOGS_EXPORTER: none
+  OTEL_LOGS_EXPORTER: otlp
+  OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: http://loki:3100/otlp/v1/logs
   OTEL_NODE_ENABLED_INSTRUMENTATIONS: http,express,pg,mongodb,amqplib,ioredis,winston
 services:
+  loki:
+    image: grafana/loki:3.3.2
+    volumes:
+      - logs:/loki
   jaeger:
     image: jaegertracing/all-in-one:1.65.0
     environment:
@@ -50,5 +55,6 @@ services:
       - ./ops/grafana:/etc/grafana/provisioning:ro
       - dashboards:/var/lib/grafana
 volumes:
+  logs:
   metrics:
   dashboards:

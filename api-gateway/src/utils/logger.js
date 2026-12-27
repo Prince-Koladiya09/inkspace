@@ -56,7 +56,7 @@ function requestLogger(serviceName) {
         service:       serviceName,
         correlationId,
         method:        req.method,
-        path:          req.originalUrl,
+        path:          req.path,
         status:        res.statusCode,
         duration:      `${duration}ms`,
         userId:        req.headers['x-user-id'] || req.user?.sub || 'anonymous',
