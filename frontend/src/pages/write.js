@@ -17,28 +17,50 @@ export default function WritePage() {
   const [error, setError]       = useState('');
   const [saved, setSaved]       = useState('');
 
-  // Load existing post if editing
+  const [revisions, setRevisions] = useState([]);
+  const [loaded, setLoaded] = useState('');
+  const [dirty, setDirty] = useState(false);
+  const key = user && router.isReady ? 'draft:' + user.id + ':' + (edit || 'new') : '';
+
   useEffect(() => {
-    if (edit) {
-      postsApi.editable(edit).then(({ data }) => {
-        const post = data.data.post;
-        if (post) {
-          if (post.scheduledAt) {
-            const date = new Date(post.scheduledAt);
-            setSchedule(new Date(date - date.getTimezoneOffset()*60000).toISOString().slice(0,16));
-          }
-          setForm({
-            title:         post.title || '',
-            body:          post.body  || '',
-            excerpt:       post.excerpt || '',
-            tags:          post.tags?.join(', ') || '',
-            status:        post.status || 'draft',
-            coverImageUrl: post.coverImageUrl || '',
-          });
-        }
-      }).catch(() => setError('Could not open article'));
+    if (!key) return;
+    let cancelled = false;
+    async function load() {
+      const post = edit ? (await postsApi.editable(edit)).data.data.post : {};
+      if (cancelled) return;
+      const backup = JSON.parse(localStorage.getItem(key) || 'null');
+      setRevisions(post.revisions || []);
+      setForm(backup?.form || {
+        title: post.title || '', body: post.body || '', excerpt: post.excerpt || '',
+        tags: post.tags?.join(', ') || '', status: post.status || 'draft',
+        coverImageUrl: post.coverImageUrl || ''
+      });
+      const date = post.scheduledAt && new Date(post.scheduledAt);
+      setSchedule(backup?.schedule ?? (date ?
+        new Date(date - date.getTimezoneOffset()*60000).toISOString().slice(0,16) : ''));
+      setDirty(false);
+      setSaved(backup ? 'Recovered a local draft. Review before saving.' : '');
+      setLoaded(key);
     }
-  }, [edit]);
+    load().catch(() => setError('Could not open article'));
+    return () => { cancelled = true; };
+  }, [key, edit]);
+
+  useEffect(() => {
+    if (!dirty || !key || key !== loaded || saving) return;
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(key, JSON.stringify({ form, schedule }));
+        setSaved('Draft saved on this device');
+      } catch { setError('Local storage unavailable. Save manually.'); }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [form, schedule, key, loaded, dirty, saving]);
+
+  function change(update) {
+    setDirty(true);
+    setForm(update);
+  }
 
   // Auth guard
   if (!loading && !user) {
@@ -60,7 +82,7 @@ export default function WritePage() {
     setUploading(true);
     try {
       const { data } = await mediaApi.upload(file);
-      setForm(f => ({ ...f, coverImageUrl: data.data.url }));
+      change(f => ({ ...f, coverImageUrl: data.data.url }));
     } catch (err) {
       setError('Image upload failed. Please try again.');
     } finally {
@@ -81,7 +103,7 @@ export default function WritePage() {
         tags:          form.tags.split(',').map(t => t.trim()).filter(Boolean),
         status,
         scheduledAt: status === 'draft' && schedule ? new Date(schedule).toISOString() : null,
-        coverImageUrl: form.coverImageUrl || undefined,
+        coverImageUrl: form.coverImageUrl || null,
       };
 
       if (edit) {
@@ -95,6 +117,8 @@ export default function WritePage() {
           setTimeout(() => router.push(`/post/${data.data.post.slug}`), 800);
         }
       }
+      setDirty(false);
+      localStorage.removeItem(key);
     } catch (err) {
       setError(err.response?.data?.message || 'Something went wrong.');
     } finally {
@@ -107,10 +131,10 @@ export default function WritePage() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2rem' }}>
         <h1 style={{ fontSize: '1.25rem', fontWeight: 700 }}>{edit ? 'Edit Article' : 'New Article'}</h1>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <button onClick={() => handleSave('draft')} disabled={saving} className="btn btn-ghost">
+          <button onClick={() => handleSave('draft')} disabled={saving || uploading || !key || loaded !== key} className="btn btn-ghost">
             {saving ? 'Saving...' : 'Save draft'}
           </button>
-          <button onClick={() => handleSave('published')} disabled={saving} className="btn btn-primary">
+          <button onClick={() => handleSave('published')} disabled={saving || uploading || !key || loaded !== key} className="btn btn-primary">
             {saving ? 'Publishing...' : 'Publish'}
           </button>
         </div>
@@ -119,13 +143,23 @@ export default function WritePage() {
       {error && <div className="alert alert-error">{error}</div>}
       {saved && <div className="alert alert-success">{saved}</div>}
 
+      {revisions.length > 0 && <details>
+        <summary>Previous versions</summary>
+        {revisions.map(revision => <div key={revision._id}>
+          <button className="btn btn-ghost" onClick={() => change(f => ({ ...f, body: revision.body }))}>
+            Restore text from {new Date(revision.savedAt).toLocaleString()}
+          </button>
+          <p>{revision.body.slice(0,100)}</p>
+        </div>)}
+      </details>}
+      <fieldset disabled={saving || !key || loaded !== key} style={{border:0}}>
       {/* Cover image */}
       <div style={{ marginBottom: '1.5rem' }}>
         {form.coverImageUrl ? (
           <div style={{ position: 'relative', borderRadius: 'var(--radius-lg)', overflow: 'hidden', marginBottom: '0.75rem' }}>
             <img src={form.coverImageUrl} alt="Cover" style={{ width: '100%', height: '200px', objectFit: 'cover' }} />
             <button
-              onClick={() => setForm(f => ({ ...f, coverImageUrl: '' }))}
+              onClick={() => change(f => ({ ...f, coverImageUrl: '' }))}
               style={{
                 position: 'absolute', top: '0.5rem', right: '0.5rem',
                 background: 'rgba(0,0,0,0.6)', color: '#fff',
@@ -151,7 +185,7 @@ export default function WritePage() {
       {/* Title */}
       <input
         value={form.title}
-        onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+        onChange={e => change(f => ({ ...f, title: e.target.value }))}
         placeholder="Article title..."
         style={{
           fontSize: '1.6rem', fontWeight: 700, border: 'none',
@@ -163,18 +197,18 @@ export default function WritePage() {
       {/* Excerpt */}
       <input
         value={form.excerpt}
-        onChange={e => setForm(f => ({ ...f, excerpt: e.target.value }))}
+        onChange={e => change(f => ({ ...f, excerpt: e.target.value }))}
         placeholder="Short description (shown in previews)..."
         style={{ marginBottom: '1rem', fontSize: '0.9rem' }}
       />
 
       <label>Publish saved draft automatically (local time)
-        <input type="datetime-local" value={schedule} onChange={e => setSchedule(e.target.value)} />
+        <input type="datetime-local" value={schedule} onChange={e => { setDirty(true); setSchedule(e.target.value); }} />
       </label>
       {/* Tags */}
       <input
         value={form.tags}
-        onChange={e => setForm(f => ({ ...f, tags: e.target.value }))}
+        onChange={e => change(f => ({ ...f, tags: e.target.value }))}
         placeholder="Tags: nodejs, microservices, javascript (comma separated)"
         style={{ marginBottom: '1.5rem', fontSize: '0.875rem' }}
       />
@@ -182,7 +216,7 @@ export default function WritePage() {
       {/* Body */}
       <textarea
         value={form.body}
-        onChange={e => setForm(f => ({ ...f, body: e.target.value }))}
+        onChange={e => change(f => ({ ...f, body: e.target.value }))}
         placeholder="Write your article here..."
         rows={20}
         style={{
@@ -198,6 +232,7 @@ export default function WritePage() {
         {form.body.trim().split(/\s+/).filter(Boolean).length} words
         · ~{Math.max(1, Math.ceil(form.body.trim().split(/\s+/).length / 200))} min read
       </p>
+      </fieldset>
     </div>
   );
 }

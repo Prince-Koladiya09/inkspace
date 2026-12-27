@@ -15,7 +15,7 @@ const createPostRules = [
   body('tags.*').optional().isString().isLength({ min: 1, max: 30 }),
   body('scheduledAt').optional({ nullable: true }).isISO8601(),
   body('status').optional().isIn(['draft', 'published']),
-  body('coverImageUrl').optional().isURL({ require_tld: false, protocols: ['http','https'], require_protocol: true }),
+  body('coverImageUrl').optional({ nullable: true }).isURL({ require_tld: false, protocols: ['http','https'], require_protocol: true }),
 ];
 
 const updatePostRules = [
@@ -25,7 +25,7 @@ const updatePostRules = [
   body('tags').optional().isArray({ max: 10 }),
   body('scheduledAt').optional({ nullable: true }).isISO8601(),
   body('status').optional().isIn(['draft', 'published', 'archived']),
-  body('coverImageUrl').optional().isURL({ require_tld: false, protocols: ['http','https'], require_protocol: true }),
+  body('coverImageUrl').optional({ nullable: true }).isURL({ require_tld: false, protocols: ['http','https'], require_protocol: true }),
 ];
 
 module.exports = { validate, createPostRules, updatePostRules };

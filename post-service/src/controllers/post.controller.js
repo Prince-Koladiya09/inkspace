@@ -122,7 +122,7 @@ async function updatePost(req, res, next) {
 
     if (title)          post.title          = title;
     if (body)           post.body           = body;
-    if (excerpt)        post.excerpt        = excerpt;
+    if (excerpt !== undefined)        post.excerpt        = excerpt;
     if (coverImageUrl !== undefined) post.coverImageUrl = coverImageUrl;
     if (tags)           post.tags           = tags;
     if (seo)            post.seo            = { ...post.seo, ...seo };
