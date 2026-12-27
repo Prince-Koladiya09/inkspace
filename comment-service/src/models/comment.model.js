@@ -30,7 +30,7 @@ async function getCommentsByPost(postId, page = 1, limit = 20) {
 async function getReplies(parentId) {
   const result = await query(
     `SELECT * FROM comments
-     WHERE parent_id = $1 AND is_deleted = FALSE
+     WHERE parent_id = ANY($1::uuid[]) AND is_deleted = FALSE
      ORDER BY created_at ASC`,
     [parentId]
   );

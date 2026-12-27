@@ -13,6 +13,7 @@ const PORT = process.env.PORT || 3003;
 async function startServer() {
   try {
     await testConnection();
+    const stop = require('../../shared/worker')(require('./sync'), 3000, logger);
 
     mountHealthRoutes(app.locals.probes, 'comment-service', {
       postgresql: () => checks.postgresCheck(pool),
@@ -23,6 +24,7 @@ async function startServer() {
     });
 
     registerGracefulShutdown(server, 'comment-service', [
+      { name: 'Count sync', fn: stop },
       { name: 'PostgreSQL pool', fn: () => pool.end() },
     ]);
 

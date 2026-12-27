@@ -189,8 +189,14 @@ async function publishPost(req, res, next) {
 // Internal route — called by Comment Service to update comment count
 async function incrementCommentCount(req, res, next) {
   try {
-    const { postId, delta = 1 } = req.body;
-    await Post.findByIdAndUpdate(postId, { $inc: { commentCount: delta } });
+    if (!process.env.INTERNAL_TOKEN || req.get('x-internal-token') !== process.env.INTERNAL_TOKEN) {
+      return res.sendStatus(403);
+    }
+    const { postId, count, version } = req.body;
+    if (!Number.isSafeInteger(count) || count < 0 || !Number.isSafeInteger(version)) return res.sendStatus(400);
+    await Post.updateOne({
+      _id: postId, $or: [{ countVersion: { $exists: false } }, { countVersion: { $lte: version } }]
+    }, { $set: { commentCount: count, countVersion: version } }, { timestamps: false });
     res.json({ success: true });
   } catch (err) {
     next(err);

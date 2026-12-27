@@ -1,16 +1,5 @@
-const axios = require('axios');
 const CommentModel = require('../models/comment.model');
 const logger = require('../utils/logger');
-
-const POST_SERVICE_URL = process.env.POST_SERVICE_URL || 'http://localhost:3002';
-
-async function notifyPostService(postId, delta) {
-  try {
-    await axios.post(`${POST_SERVICE_URL}/api/posts/internal/comment-count`, { postId, delta });
-  } catch (err) {
-    logger.warn('Could not notify post service of comment count change:', err.message);
-  }
-}
 
 // GET /api/comments/:postId
 async function getComments(req, res, next) {
@@ -20,12 +9,9 @@ async function getComments(req, res, next) {
     const { comments, total } = await CommentModel.getCommentsByPost(req.params.postId, page, limit);
 
     // Attach replies to each top-level comment
-    const withReplies = await Promise.all(
-      comments.map(async (c) => ({
-        ...c,
-        replies: await CommentModel.getReplies(c.id),
-      }))
-    );
+    const replies = await CommentModel.getReplies(comments.map(c => c.id));
+    const groups = Object.groupBy(replies, r => r.parent_id);
+    const withReplies = comments.map(c => ({ ...c, replies: groups[c.id] || [] }));
 
     res.json({
       success: true,
@@ -47,7 +33,7 @@ async function createComment(req, res, next) {
     // Validate parent comment belongs to same post
     if (parentId) {
       const parent = await CommentModel.findById(parentId);
-      if (!parent || parent.post_id !== postId) {
+      if (!parent || parent.is_deleted || parent.parent_id || parent.post_id !== postId) {
         return res.status(400).json({ success: false, message: 'Invalid parent comment' });
       }
     }
@@ -62,7 +48,6 @@ async function createComment(req, res, next) {
       authorAvatar:   req.user.avatarUrl,
     });
 
-    await notifyPostService(postId, 1);
 
     logger.info('Comment created', { commentId: comment.id, postId });
     res.status(201).json({ success: true, data: { comment } });
@@ -101,7 +86,6 @@ async function deleteComment(req, res, next) {
     }
 
     await CommentModel.softDeleteComment(req.params.id);
-    await notifyPostService(comment.post_id, -1);
 
     res.json({ success: true, message: 'Comment deleted' });
   } catch (err) {

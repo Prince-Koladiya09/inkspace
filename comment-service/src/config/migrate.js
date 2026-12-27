@@ -39,6 +39,22 @@ const sql = `
     PRIMARY KEY (comment_id, user_id)
   );
 
+  CREATE TABLE IF NOT EXISTS comment_sync (
+    post_id text PRIMARY KEY, version bigint DEFAULT 1, pending boolean DEFAULT true
+  );
+  CREATE OR REPLACE FUNCTION queue_comment_sync() RETURNS trigger LANGUAGE plpgsql AS $$
+  BEGIN
+    INSERT INTO comment_sync(post_id) VALUES (NEW.post_id)
+      ON CONFLICT(post_id) DO UPDATE SET version = comment_sync.version + 1, pending = true;
+    RETURN NEW;
+  END;
+  $$;
+  DROP TRIGGER IF EXISTS sync_counts ON comments;
+  CREATE TRIGGER sync_counts AFTER INSERT OR UPDATE OF is_deleted ON comments
+    FOR EACH ROW EXECUTE FUNCTION queue_comment_sync();
+  INSERT INTO comment_sync(post_id) SELECT DISTINCT post_id FROM comments
+    ON CONFLICT(post_id) DO UPDATE SET pending = true;
+
   CREATE INDEX IF NOT EXISTS idx_comments_post_id   ON comments(post_id);
   CREATE INDEX IF NOT EXISTS idx_comments_parent_id ON comments(parent_id);
   CREATE INDEX IF NOT EXISTS idx_comments_author_id ON comments(author_id);

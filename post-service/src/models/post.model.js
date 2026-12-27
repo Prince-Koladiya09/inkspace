@@ -27,6 +27,7 @@ const PostSchema = new mongoose.Schema(
     readingTimeMinutes: { type: Number, default: 1 },
     viewCount:          { type: Number, default: 0 },
     likeCount:          { type: Number, default: 0 },
+    countVersion: Number,
     commentCount:       { type: Number, default: 0 },
     publishedAt:        { type: Date, index: true },
     syncVersion: Number,
