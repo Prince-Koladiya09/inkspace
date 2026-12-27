@@ -16,6 +16,8 @@ async function startServer() {
   try {
     await connectDB();
     await connectRabbitMQ();
+    const schedule = require('../../shared/worker');
+    const stopSync = schedule(require('./outbox').flush, 2000, logger);
 
     // Mount health routes
     mountHealthRoutes(app.locals.probes, 'post-service', {
@@ -28,6 +30,7 @@ async function startServer() {
     });
 
     registerGracefulShutdown(server, 'post-service', [
+      { name: 'Index sync', fn: stopSync },
       { name: 'MongoDB connection', fn: () => mongoose.connection.close() },
     ]);
 

@@ -1,5 +1,4 @@
 const Post = require('../models/post.model');
-const { publishEvent } = require('../config/rabbitmq');
 const logger = require('../utils/logger');
 
 // GET /api/posts — list published posts with pagination & filters
@@ -60,8 +59,8 @@ async function myPosts(req, res, next) {
     const skip  = (page - 1) * limit;
     const { status } = req.query;
 
-    const filter = { authorId: req.user.sub };
-    if (status) filter.status = status;
+    const filter = { authorId: req.user.sub, status: { $ne: 'deleted' } };
+    if (['draft','published','archived'].includes(status)) filter.status = status;
 
     const [posts, total] = await Promise.all([
       Post.find(filter, '-body -revisions').sort({ updatedAt: -1 }).skip(skip).limit(limit).lean(),
@@ -78,11 +77,6 @@ async function myPosts(req, res, next) {
 }
 
 // POST /api/posts — create post
-function searchDocument(post) {
-  const { slug, title, body, tags, excerpt, authorId, authorUsername, publishedAt, viewCount } = post;
-  return { postId: post._id, slug, title, body, tags, excerpt, authorId, authorUsername, publishedAt, viewCount };
-}
-
 async function createPost(req, res, next) {
   try {
     const { title, body, excerpt, coverImageUrl, tags, seo, status, scheduledAt } = req.body;
@@ -98,9 +92,7 @@ async function createPost(req, res, next) {
       authorName:     req.user.fullName,
     });
 
-    if (post.status === 'published') {
-      await publishEvent('post.published', searchDocument(post));
-    }
+
 
     logger.info('Post created', { postId: post._id, status: post.status });
     res.status(201).json({ success: true, data: { post } });
@@ -112,7 +104,7 @@ async function createPost(req, res, next) {
 // PATCH /api/posts/:id — update post
 async function updatePost(req, res, next) {
   try {
-    const post = await Post.findById(req.params.id);
+    const post = await Post.findOne({ _id: req.params.id, status: { $ne: 'deleted' } });
     if (!post) return res.status(404).json({ success: false, message: 'Post not found' });
 
     // Only author or admin can update
@@ -121,7 +113,6 @@ async function updatePost(req, res, next) {
     }
 
     const { title, body, excerpt, coverImageUrl, tags, seo, status, scheduledAt } = req.body;
-    const wasPublished = post.status === 'published';
 
     // Save current body as revision before overwriting
     if (body && body !== post.body) {
@@ -141,14 +132,10 @@ async function updatePost(req, res, next) {
     await post.save();
 
     // Fire event if post just got published
-    if (post.status === 'published') {
-      await publishEvent(wasPublished ? 'post.updated' : 'post.published', searchDocument(post));
-    }
+
 
     // Fire event if post got unpublished/archived
-    if (wasPublished && post.status !== 'published') {
-      await publishEvent('post.unpublished', { postId: post._id, slug: post.slug });
-    }
+
 
     res.json({ success: true, data: { post } });
   } catch (err) {
@@ -159,15 +146,15 @@ async function updatePost(req, res, next) {
 // DELETE /api/posts/:id
 async function deletePost(req, res, next) {
   try {
-    const post = await Post.findById(req.params.id);
+    const post = await Post.findOne({ _id: req.params.id, status: { $ne: 'deleted' } });
     if (!post) return res.status(404).json({ success: false, message: 'Post not found' });
 
     if (post.authorId !== req.user.sub && req.user.role !== 'admin') {
       return res.status(403).json({ success: false, message: 'Forbidden' });
     }
 
-    await post.deleteOne();
-    await publishEvent('post.deleted', { postId: post._id, slug: post.slug });
+    post.status = 'deleted';
+    await post.save();
 
     res.json({ success: true, message: 'Post deleted' });
   } catch (err) {
@@ -178,7 +165,7 @@ async function deletePost(req, res, next) {
 // PATCH /api/posts/:id/publish
 async function publishPost(req, res, next) {
   try {
-    const post = await Post.findById(req.params.id);
+    const post = await Post.findOne({ _id: req.params.id, status: { $ne: 'deleted' } });
     if (!post) return res.status(404).json({ success: false, message: 'Post not found' });
 
     if (post.authorId !== req.user.sub && !['admin', 'editor'].includes(req.user.role)) {
@@ -192,7 +179,6 @@ async function publishPost(req, res, next) {
     post.status = 'published';
     await post.save();
 
-    await publishEvent('post.published', searchDocument(post));
 
     res.json({ success: true, data: { post } });
   } catch (err) {
@@ -213,7 +199,7 @@ async function incrementCommentCount(req, res, next) {
 
 async function editablePost(req, res, next) {
   try {
-    const post = await Post.findById(req.params.id).lean();
+    const post = await Post.findOne({ _id: req.params.id, status: { $ne: 'deleted' } }).lean();
     if (!post || (post.authorId !== req.user.sub && req.user.role !== 'admin')) {
       return res.status(404).json({ message: 'Article unavailable' });
     }

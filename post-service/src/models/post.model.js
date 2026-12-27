@@ -10,7 +10,7 @@ const PostSchema = new mongoose.Schema(
     coverImageUrl: { type: String },
     status: {
       type: String,
-      enum: ['draft', 'published', 'archived'],
+      enum: ['draft', 'published', 'archived', 'deleted'],
       default: 'draft',
       index: true,
     },
@@ -29,6 +29,8 @@ const PostSchema = new mongoose.Schema(
     likeCount:          { type: Number, default: 0 },
     commentCount:       { type: Number, default: 0 },
     publishedAt:        { type: Date, index: true },
+    syncVersion: Number,
+    pendingSync: { type: Boolean, index: true },
     scheduledAt:        { type: Date },
 
     revisions: [
@@ -39,11 +41,16 @@ const PostSchema = new mongoose.Schema(
       },
     ],
   },
-  { timestamps: true }
+  { timestamps: true, optimisticConcurrency: true }
 );
 
 // Auto-generate slug from title
 PostSchema.pre('save', async function (next) {
+  // Coalesce changes into the latest desired search state in this document's atomic write.
+  if (this.status === 'published' || this.isModified('status')) {
+    this.pendingSync = true;
+    this.syncVersion = Math.max(Date.now(), (this.syncVersion || 0) + 1);
+  }
   if (this.isModified('title') || !this.slug) {
     let base = slugify(this.title, { lower: true, strict: true });
     let slug = base;
