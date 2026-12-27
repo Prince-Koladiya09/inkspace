@@ -7,7 +7,7 @@ const logger               = require('./utils/logger');
 const { requestLogger }    = require('./utils/logger');
 const { tracingMiddleware } = require('./tracing/tracing');
 const { versioningMiddleware } = require('./middleware/versioning');
-const { authLimiter, apiLimiter, uploadLimiter, searchLimiter } = require('./middleware/rateLimiter');
+const { authLimiter, loginLimiter, apiLimiter, uploadLimiter, searchLimiter } = require('./middleware/rateLimiter');
 const { authenticate, optionalAuth, requireRole } = require('./middleware/auth.middleware');
 const { mountHealthRoutes, checks } = require('./utils/healthCheck');
 const { errorHandler }     = require('./utils/errors');
@@ -141,12 +141,12 @@ app.use('/api/*/internal/*', (req, res) => {
 // ── AUTH SERVICE routes ─────────────────────────────────────────
 app.post('/api/auth/account/:action', authLimiter, makeProxy(SERVICES.auth));
 app.post('/api/auth/register',        authLimiter, makeProxy(SERVICES.auth));
-app.post('/api/auth/login',           authLimiter, makeProxy(SERVICES.auth));
+app.post('/api/auth/login',           loginLimiter, makeProxy(SERVICES.auth));
 app.post('/api/auth/refresh',         authLimiter, makeProxy(SERVICES.auth));
 app.post('/api/auth/logout',                       makeProxy(SERVICES.auth));
 app.get ('/api/auth/me',              authenticate, makeProxy(SERVICES.auth));
 app.post('/api/auth/logout-all',      authenticate, makeProxy(SERVICES.auth));
-app.patch('/api/auth/change-password',authenticate, makeProxy(SERVICES.auth));
+app.patch('/api/auth/change-password',authenticate, authLimiter, makeProxy(SERVICES.auth));
 
 // User routes
 app.get  ('/api/users/:username/profile', apiLimiter, makeProxy(SERVICES.auth));

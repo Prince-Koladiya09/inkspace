@@ -2,7 +2,6 @@ const express    = require('express');
 const cors       = require('cors');
 const helmet     = require('helmet');
 const cookieParser = require('cookie-parser');
-const rateLimit  = require('express-rate-limit');
 
 const authRoutes = require('./routes/auth.routes');
 const userRoutes = require('./routes/user.routes');
@@ -32,17 +31,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// Auth rate limiter
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  message: { success: false, errorCode: 'RATE_LIMIT_EXCEEDED', message: 'Too many auth requests.' },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-// Routes
-app.use('/api/auth',  authLimiter, authRoutes);
+// Route-specific protection lives in auth.routes. All proxied clients share a peer IP here.
+app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 
 // 404
