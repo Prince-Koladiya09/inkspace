@@ -65,7 +65,7 @@ async function login(req, res, next) {
     email: user.email,
     role: user.role,
     username: user.username,
-    fullName: user.fullName};
+    fullName: user.full_name};
     const accessToken = generateAccessToken(tokenPayload);
     const refreshToken = generateRefreshToken({ sub: user.id, jti: uuidv4() });
 
@@ -114,11 +114,12 @@ async function refresh(req, res, next) {
     }
 
     // Rotate refresh token
-    await TokenModel.deleteRefreshToken(token);
     const newRefreshToken = generateRefreshToken({ sub: user.id, jti: uuidv4() });
-    await TokenModel.saveRefreshToken(user.id, newRefreshToken, getRefreshTokenExpiry());
+    if (!await TokenModel.rotate(token, newRefreshToken, getRefreshTokenExpiry())) {
+      return res.status(401).json({ message: 'Session already rotated' });
+    }
 
-    const accessToken = generateAccessToken({ sub: user.id, email: user.email, role: user.role,username: user.username, fullName: user.fullName });
+    const accessToken = generateAccessToken({ sub: user.id, email: user.email, role: user.role,username: user.username, fullName: user.full_name });
 
     res.cookie('refreshToken', newRefreshToken, COOKIE_OPTIONS);
 

@@ -18,16 +18,23 @@ api.interceptors.request.use((config) => {
 });
 
 // Auto refresh token on 401
+let refreshing;
 api.interceptors.response.use(
   (res) => res,
   async (err) => {
     const original = err.config;
-    if (err.response?.status === 401 && !original._retry) {
+    if (err.response?.status === 401 && original && !original._retry &&
+        !/^\/api\/auth\/(login|register|logout|refresh)/.test(original.url) && typeof window !== 'undefined') {
       original._retry = true;
       try {
-        const { data } = await axios.post(`${API_URL}/api/auth/refresh`, {}, { withCredentials: true });
-        const newToken = data.data.accessToken;
-        localStorage.setItem('accessToken', newToken);
+        const current = localStorage.getItem('accessToken');
+        const stale = current && original.headers.Authorization !== 'Bearer ' + current;
+        refreshing ||= stale ? null : axios.post(API_URL + '/api/auth/refresh', {}, { withCredentials: true })
+          .then(({ data }) => {
+            localStorage.setItem('accessToken', data.data.accessToken);
+            return data.data.accessToken;
+          }).finally(() => { refreshing = null; });
+        const newToken = stale ? current : await refreshing;
         original.headers.Authorization = `Bearer ${newToken}`;
         return api(original);
       } catch {

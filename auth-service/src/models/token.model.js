@@ -28,7 +28,16 @@ async function cleanExpiredTokens() {
   return result.rowCount;
 }
 
+async function rotate(previous, replacement, expiry) {
+  const result = await query(
+    'UPDATE refresh_tokens SET token = $2, expires_at = $3 WHERE token = $1 AND expires_at > NOW()',
+    [previous, replacement, expiry]
+  );
+  return result.rowCount === 1;
+}
+
 module.exports = {
+  rotate,
   saveRefreshToken,
   findRefreshToken,
   deleteRefreshToken,
