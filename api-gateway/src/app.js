@@ -12,7 +12,7 @@ const { authenticate, optionalAuth, requireRole } = require('./middleware/auth.m
 const { mountHealthRoutes, checks } = require('./utils/healthCheck');
 const { errorHandler }     = require('./utils/errors');
 const { getTraces, getTraceById } = require('./tracing/tracing');
-const { getMetrics }        = require('./config/circuitBreaker');
+const { getMetrics, createBreaker }        = require('./config/circuitBreaker');
 
 const app = express();
 
@@ -48,8 +48,11 @@ const SERVICES = {
 };
 
 // ── Proxy factory ───────────────────────────────────────────────
+const proxies = new Map();
 function makeProxy(serviceUrl) {
-  return proxy(serviceUrl, {
+  if (proxies.has(serviceUrl)) return proxies.get(serviceUrl);
+  const forward = proxy(serviceUrl, {
+    timeout: 15000,
     proxyReqPathResolver: (req) => req.url,
     parseReqBody: false,
 
@@ -62,18 +65,20 @@ function makeProxy(serviceUrl) {
       return proxyReqOpts;
     },
 
-    proxyErrorHandler: (err, res, next) => {
-      logger.error('Proxy error', { service: serviceUrl, error: err.message });
-      if (err.code === 'ECONNREFUSED') {
-        return res.status(503).json({
-          success:   false,
-          errorCode: 'SERVICE_UNAVAILABLE',
-          message:   'Service temporarily unavailable. Please try again.',
-        });
-      }
-      next(err);
-    },
+    proxyErrorHandler: (err, res, next) => next(err),
   });
+  const breaker = createBreaker(serviceUrl, (req, res) => new Promise((resolve, reject) => {
+    res.once('finish', () => res.statusCode >= 500 ? reject(new Error('Upstream failure')) : resolve());
+    res.once('close', resolve);
+    forward(req, res, reject);
+  }), { timeout: 20000 });
+  const handle = (req, res) => breaker.fire(req, res).catch(error => {
+    if (res.headersSent) return;
+    logger.warn('Proxy unavailable', { serviceUrl, code: error.code });
+    res.status(error.code === 'ETIMEDOUT' ? 504 : 503).json({ message: 'Service unavailable' });
+  });
+  proxies.set(serviceUrl, handle);
+  return handle;
 }
 
 // ── Health & observability routes (before rate limiting) ────────
