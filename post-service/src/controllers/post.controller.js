@@ -78,6 +78,11 @@ async function myPosts(req, res, next) {
 }
 
 // POST /api/posts — create post
+function searchDocument(post) {
+  const { slug, title, body, tags, excerpt, authorId, authorUsername, publishedAt, viewCount } = post;
+  return { postId: post._id, slug, title, body, tags, excerpt, authorId, authorUsername, publishedAt, viewCount };
+}
+
 async function createPost(req, res, next) {
   try {
     const { title, body, excerpt, coverImageUrl, tags, seo, status, scheduledAt } = req.body;
@@ -94,15 +99,7 @@ async function createPost(req, res, next) {
     });
 
     if (post.status === 'published') {
-      await publishEvent('post.published', {
-        postId:    post._id,
-        slug:      post.slug,
-        title:     post.title,
-        excerpt:   post.excerpt,
-        tags:      post.tags,
-        authorId:  post.authorId,
-        publishedAt: post.publishedAt,
-      });
+      await publishEvent('post.published', searchDocument(post));
     }
 
     logger.info('Post created', { postId: post._id, status: post.status });
@@ -144,16 +141,8 @@ async function updatePost(req, res, next) {
     await post.save();
 
     // Fire event if post just got published
-    if (!wasPublished && post.status === 'published') {
-      await publishEvent('post.published', {
-        postId:    post._id,
-        slug:      post.slug,
-        title:     post.title,
-        excerpt:   post.excerpt,
-        tags:      post.tags,
-        authorId:  post.authorId,
-        publishedAt: post.publishedAt,
-      });
+    if (post.status === 'published') {
+      await publishEvent(wasPublished ? 'post.updated' : 'post.published', searchDocument(post));
     }
 
     // Fire event if post got unpublished/archived
@@ -203,17 +192,7 @@ async function publishPost(req, res, next) {
     post.status = 'published';
     await post.save();
 
-    await publishEvent('post.published', {
-      postId:    post._id,
-      slug:      post.slug,
-      title:     post.title,
-      excerpt:   post.excerpt,
-      body:      post.body,
-      tags:      post.tags,
-      authorId:  post.authorId,
-      authorUsername: post.authorUsername,
-      publishedAt: post.publishedAt,
-    });
+    await publishEvent('post.published', searchDocument(post));
 
     res.json({ success: true, data: { post } });
   } catch (err) {

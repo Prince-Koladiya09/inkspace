@@ -18,6 +18,7 @@ async function startConsumer() {
     await channel.assertExchange(EXCHANGE, 'topic', { durable: true });
     const q = await channel.assertQueue(QUEUE, { durable: true });
 
+    await channel.bindQueue(q.queue, EXCHANGE, 'post.updated');
     await channel.bindQueue(q.queue, EXCHANGE, 'post.published');
     await channel.bindQueue(q.queue, EXCHANGE, 'post.unpublished');
     await channel.bindQueue(q.queue, EXCHANGE, 'post.deleted');
@@ -32,6 +33,7 @@ async function startConsumer() {
         logger.debug('Event received:', { routingKey, postId: payload.postId });
 
         switch (routingKey) {
+          case 'post.updated':
           case 'post.published':   await indexPost(payload);         break;
           case 'post.unpublished':
           case 'post.deleted':     await removePost(payload.postId); break;
