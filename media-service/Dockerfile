@@ -1,8 +1,9 @@
 FROM node:22-alpine
 RUN apk add --no-cache vips-dev python3 make g++
 WORKDIR /app
-COPY package*.json ./
-RUN npm install --omit=dev
-COPY . .
+COPY media-service/package*.json ./
+RUN npm ci --omit=dev
+COPY shared /shared
+COPY media-service/src ./src
 EXPOSE 3004
 CMD ["node", "src/index.js"]

@@ -115,8 +115,8 @@ services:
 
   auth-service:
     build:
-      context: ./auth-service
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: auth-service/Dockerfile
     container_name: inkspace_auth
     restart: unless-stopped
     environment:
@@ -140,8 +140,8 @@ services:
 
   post-service:
     build:
-      context: ./post-service
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: post-service/Dockerfile
     container_name: inkspace_post
     restart: unless-stopped
     environment:
@@ -162,8 +162,8 @@ services:
 
   comment-service:
     build:
-      context: ./comment-service
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: comment-service/Dockerfile
     container_name: inkspace_comment
     restart: unless-stopped
     environment:
@@ -184,8 +184,8 @@ services:
 
   media-service:
     build:
-      context: ./media-service
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: media-service/Dockerfile
     container_name: inkspace_media
     restart: unless-stopped
     environment:
@@ -207,8 +207,8 @@ services:
 
   search-service:
     build:
-      context: ./search-service
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: search-service/Dockerfile
     container_name: inkspace_search
     restart: unless-stopped
     environment:
@@ -230,8 +230,8 @@ services:
 
   api-gateway:
     build:
-      context: ./api-gateway
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: api-gateway/Dockerfile
     container_name: inkspace_gateway
     restart: unless-stopped
     environment:

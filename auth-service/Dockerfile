@@ -2,10 +2,11 @@ FROM node:22-alpine
 
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm ci --only=production
+COPY auth-service/package*.json ./
+RUN npm ci --omit=dev
 
-COPY . .
+COPY shared /shared
+COPY auth-service/src ./src
 
 EXPOSE 3001
 
