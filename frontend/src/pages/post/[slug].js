@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { useState, useEffect } from 'react';
 import { postsApi } from '../../utils/api';
 import { useAuth } from '../../utils/AuthContext';
+import ArticleActions from '../../components/ArticleActions';
 import Comments from '../../components/Comments';
 import Link from 'next/link';
 
@@ -110,6 +111,7 @@ export default function PostPage() {
         )}
       </div>
 
+      <ArticleActions key={post._id} post={post} user={user}/>
       {/* Cover image */}
       {post.coverImageUrl && (
         <div style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', marginBottom: '2.5rem' }}>

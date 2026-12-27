@@ -155,6 +155,7 @@ app.get  ('/api/users',                   authenticate, requireRole('admin'), ma
 
 // ── POST SERVICE routes ─────────────────────────────────────────
 app.get   ('/api/posts',             apiLimiter, optionalAuth, makeProxy(SERVICES.post));
+app.all('/api/library/*', authenticate, makeProxy(SERVICES.post));
 app.get('/api/posts/id/:id', authenticate, makeProxy(SERVICES.post));
 app.get   ('/api/posts/my',          authenticate, makeProxy(SERVICES.post));
 app.get   ('/api/posts/:slug',       apiLimiter, optionalAuth, makeProxy(SERVICES.post));

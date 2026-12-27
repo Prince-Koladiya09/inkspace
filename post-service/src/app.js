@@ -25,6 +25,7 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use('/api/library', require('./routes/library').router);
 app.use('/api/posts', postRoutes);
 app.use('/api/tags',  tagRoutes);
 
