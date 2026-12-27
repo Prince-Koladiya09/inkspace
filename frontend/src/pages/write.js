@@ -4,7 +4,11 @@ import { useRouter } from 'next/router';
 import { postsApi, mediaApi } from '../utils/api';
 import { useAuth } from '../utils/AuthContext';
 
+import {Heading} from '../components/Journal';
+import {ImagePlus,Clock3,Send,History,Settings2} from 'lucide-react';
+
 export default function WritePage() {
+  const [preview,setPreview]=useState(false);
   const { user, loading } = useAuth();
   const router = useRouter();
   const { edit } = router.query;
@@ -63,9 +67,10 @@ export default function WritePage() {
     setForm(update);
   }
 
-  // Auth guard
-  if (!loading && !user) {
-    if (typeof window !== 'undefined') router.push('/login');
+  useEffect(()=>{
+    if(!loading&&!user)router.replace('/login?next=/write');
+  },[user,loading,router]);
+  if (!user) {
     return null;
   }
 
@@ -127,116 +132,48 @@ export default function WritePage() {
     }
   }
 
-  return (
-    <div className="container-narrow" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '1.25rem', fontWeight: 700 }}>{edit ? 'Edit Article' : 'New Article'}</h1>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <button onClick={() => handleSave('draft')} disabled={saving || uploading || !key || loaded !== key} className="btn btn-ghost">
-            {saving ? 'Saving...' : 'Save draft'}
-          </button>
-          <button onClick={() => handleSave('published')} disabled={saving || uploading || !key || loaded !== key} className="btn btn-primary">
-            {saving ? 'Publishing...' : 'Publish'}
-          </button>
+  const locked=saving||uploading||!key||loaded!==key;
+  const words=form.body.trim().split(/\s+/).filter(Boolean).length;
+  return <main className="wrap editor">
+    <Heading label="Writer’s desk" title={edit?'Edit article':'New article'}>
+      <div className="row">
+        <button onClick={()=>handleSave('draft')} disabled={locked} className="btn btn-ghost">Save draft</button>
+        <button onClick={()=>handleSave('published')} disabled={locked} className="btn btn-primary"><Send/>{saving?'Saving…':'Publish'}</button>
+      </div>
+    </Heading>
+    {error&&<p className="alert alert-error" role="alert">{error}</p>}
+    {saved&&<p className="alert" role="status">{saved}</p>}
+    <fieldset disabled={locked} className="columns">
+      <section className="panel manuscript">
+        <div className="row tools">
+          <button aria-pressed={!preview} onClick={()=>setPreview(false)}>Write</button>
+          <button aria-pressed={preview} onClick={()=>setPreview(true)}>Preview</button>
+          <small>{words} words · {Math.max(1,Math.ceil(words/200))} min read</small>
         </div>
-      </div>
-
-      {error && <div className="alert alert-error">{error}</div>}
-      {saved && <div className="alert alert-success">{saved}</div>}
-
-      {revisions.length > 0 && <details>
-        <summary>Previous versions</summary>
-        {revisions.map(revision => <div key={revision._id}>
-          <button className="btn btn-ghost" onClick={() => change(f => ({ ...f, body: revision.body }))}>
-            Restore text from {new Date(revision.savedAt).toLocaleString()}
-          </button>
-          <p>{revision.body.slice(0,100)}</p>
-        </div>)}
-      </details>}
-      <fieldset disabled={saving || !key || loaded !== key} style={{border:0}}>
-      {/* Cover image */}
-      <div style={{ marginBottom: '1.5rem' }}>
-        {form.coverImageUrl ? (
-          <div style={{ position: 'relative', borderRadius: 'var(--radius-lg)', overflow: 'hidden', marginBottom: '0.75rem' }}>
-            <img src={form.coverImageUrl} alt="Cover" style={{ width: '100%', height: '200px', objectFit: 'cover' }} />
-            <button
-              onClick={() => change(f => ({ ...f, coverImageUrl: '' }))}
-              style={{
-                position: 'absolute', top: '0.5rem', right: '0.5rem',
-                background: 'rgba(0,0,0,0.6)', color: '#fff',
-                padding: '0.3rem 0.6rem', borderRadius: 'var(--radius)', fontSize: '0.8rem',
-              }}
-            >
-              Remove
-            </button>
-          </div>
-        ) : (
-          <label style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            height: '100px', border: '2px dashed var(--border)', borderRadius: 'var(--radius-lg)',
-            cursor: 'pointer', fontSize: '0.875rem', color: 'var(--text-3)',
-            marginBottom: '0.75rem',
-          }}>
-            {uploading ? 'Uploading...' : '+ Add cover image'}
-            <input type="file" accept="image/*" onChange={handleImageUpload} style={{ display: 'none' }} />
-          </label>
-        )}
-      </div>
-
-      {/* Title */}
-      <input
-        value={form.title}
-        onChange={e => change(f => ({ ...f, title: e.target.value }))}
-        placeholder="Article title..."
-        style={{
-          fontSize: '1.6rem', fontWeight: 700, border: 'none',
-          padding: '0', marginBottom: '1rem', letterSpacing: '-0.02em',
-          background: 'transparent',
-        }}
-      />
-
-      {/* Excerpt */}
-      <input
-        value={form.excerpt}
-        onChange={e => change(f => ({ ...f, excerpt: e.target.value }))}
-        placeholder="Short description (shown in previews)..."
-        style={{ marginBottom: '1rem', fontSize: '0.9rem' }}
-      />
-
-      <label>Publish saved draft automatically (local time)
-        <input type="datetime-local" value={schedule} onChange={e => { setDirty(true); setSchedule(e.target.value); }} />
-      </label>
-      {/* Tags */}
-      <input
-        value={form.tags}
-        onChange={e => change(f => ({ ...f, tags: e.target.value }))}
-        placeholder="Tags: nodejs, microservices, javascript (comma separated)"
-        style={{ marginBottom: '1.5rem', fontSize: '0.875rem' }}
-      />
-
-      <details style={{marginBottom:16}}>
-        <summary>Preview Markdown</summary>
-        <div className="article-body"><Markdown skipHtml>{form.body}</Markdown></div>
-      </details>
-      <textarea
-        value={form.body}
-        onChange={e => change(f => ({ ...f, body: e.target.value }))}
-        placeholder="Write in Markdown. Use ## for headings and **bold** for emphasis."
-        rows={20}
-        style={{
-          fontFamily: 'Georgia, serif',
-          fontSize: '1.05rem',
-          lineHeight: 1.8,
-          resize: 'vertical',
-          minHeight: '400px',
-        }}
-      />
-
-      <p style={{ marginTop: '0.5rem', fontSize: '0.8rem', color: 'var(--text-3)' }}>
-        {form.body.trim().split(/\s+/).filter(Boolean).length} words
-        · ~{Math.max(1, Math.ceil(form.body.trim().split(/\s+/).length / 200))} min read
-      </p>
-      </fieldset>
-    </div>
-  );
+        {preview?<article className="article-body"><h1>{form.title||'Untitled'}</h1><Markdown skipHtml>{form.body||'No text yet.'}</Markdown></article>:
+          <><input aria-label="Article title" value={form.title} placeholder="Article title" onChange={e=>change({...form,title:e.target.value})}/>
+            <textarea aria-label="Article body" rows={15} value={form.body} onChange={e=>change({...form,body:e.target.value})} placeholder="Start writing in Markdown…"/></>}
+      </section>
+      <aside className="stack">
+        <div className="panel block stack">
+          <h3 className="row"><Settings2/>Article details</h3>
+          {form.coverImageUrl?<div className="stack">
+            <img className="reader-cover" src={form.coverImageUrl} alt="Cover"/>
+            <button className="danger" onClick={()=>change({...form,coverImageUrl:''})}>Remove cover</button>
+          </div>:<label className="upload"><ImagePlus/>{uploading?'Uploading…':'Add cover image'}
+            <input aria-label="Add cover image" type="file" accept="image/*" onChange={handleImageUpload}/></label>}
+          <label>Excerpt<textarea value={form.excerpt} onChange={e=>change({...form,excerpt:e.target.value})} rows={3} placeholder="A short summary"/></label>
+          <label>Tags<input value={form.tags} onChange={e=>change({...form,tags:e.target.value})} placeholder="Separate with commas"/></label>
+          <label>Schedule draft<input type="datetime-local" value={schedule} onChange={e=>{setDirty(true);setSchedule(e.target.value);}}/></label>
+          <small>Save a draft with a date to publish automatically in your local time.</small>
+        </div>
+        {!!revisions.length&&<details className="panel block">
+          <summary>Previous versions</summary>
+          {revisions.map(rev=><button className="revision" key={rev._id} onClick={()=>{setPreview(false);change({...form,body:rev.body});}}>
+            <History/>Restore text from {new Date(rev.savedAt).toLocaleString()}
+          </button>)}
+        </details>}
+      </aside>
+    </fieldset>
+  </main>;
 }

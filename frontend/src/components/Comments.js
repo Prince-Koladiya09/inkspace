@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { Heart } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { commentsApi } from '../utils/api';
 import { useAuth } from '../utils/AuthContext';
 
@@ -63,7 +64,7 @@ function CommentItem({ comment, postId, onRefresh }) {
               onClick={handleLike}
               style={{ background: 'none', color: 'var(--text-3)', fontSize: '0.8rem', padding: 0, borderRadius: 0 }}
             >
-              ♥ {comment.like_count || 0}
+              <Heart size={15}/> {comment.like_count || 0}
             </button>
             {user && !comment.parent_id && (
               <button
@@ -122,19 +123,15 @@ export default function Comments({ postId }) {
   const [comments, setComments] = useState([]);
   const [body, setBody] = useState('');
   const [loading, setLoading] = useState(false);
-  const [fetched, setFetched] = useState(false);
 
   async function fetchComments() {
     try {
       const { data } = await commentsApi.get(postId);
       setComments(data.data.comments);
-      setFetched(true);
     } catch (e) { console.error(e); }
   }
 
-  if (!fetched) {
-    fetchComments();
-  }
+  useEffect(() => { fetchComments(); }, [postId]);
 
   async function submitComment() {
     if (!body.trim()) return;

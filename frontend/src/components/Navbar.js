@@ -1,134 +1,69 @@
+import {useState,useRef,useEffect} from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/router';
-import { useAuth } from '../utils/AuthContext';
-import { useTheme } from '../utils/ThemeContext';
-import { useState } from 'react';
+import {useRouter} from 'next/router';
+import {useAuth} from '../utils/AuthContext';
+import {useTheme} from '../utils/ThemeContext';
+import {Moon, Sun, Search, PenLine, ChevronDown, LogOut, Settings, UserRound, Bookmark, Files, Shield, Compass} from 'lucide-react';
 
-export default function Navbar() {
-  const { user, logout } = useAuth();
-  const { theme, toggle } = useTheme();
-  const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
+export function Brand(){
+  return <Link href="/" className="brand"><img src="/ink.svg" width="34" height="34" alt=""/>InkSpace</Link>;
+}
+export function Avatar({name='Reader',src}){
+  return <span className="avatar">{src ? <img alt="" src={src}/> : name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase()}</span>;
+}
+export function canWrite(user){ return ['admin','editor','contributor'].includes(user?.role); }
 
-  async function handleLogout() {
-    await logout();
-    router.push('/');
-  }
-
-  return (
-    <nav style={{
-      borderBottom: '1px solid var(--border)',
-      background: 'var(--bg)',
-      position: 'sticky',
-      top: 0,
-      zIndex: 100,
+export default function Navbar(){
+  const {user,logout,loading}=useAuth();
+  const {theme,toggle}=useTheme();
+  const router=useRouter();
+  const [open,setOpen]=useState(false);
+  const search=useRef(null);
+  const menu=useRef(null);
+  useEffect(()=>{
+    function key(e){
+      if(e.key==='Escape') {setOpen(false);search.current?.blur();}
+      if(e.key==='/' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){
+        e.preventDefault(); search.current?.focus();
+      }
+    }
+    function outside(e){if(!menu.current?.contains(e.target))setOpen(false);}
+    document.addEventListener('keydown',key);
+    document.addEventListener('pointerdown',outside);
+    return ()=>{document.removeEventListener('keydown',key);document.removeEventListener('pointerdown',outside);};
+  },[]);
+  useEffect(()=>setOpen(false),[router.asPath]);
+  const sections=[['/','Discover',Compass],...(user?[['/library','Library',Bookmark]]:[]),
+    ...(canWrite(user)?[['/my-posts','My articles',Files]]:[]),
+    ...(user?.role==='admin'?[['/admin','Admin',Shield]]:[])];
+  return <header className="mast"><div className="wrap row">
+    <Brand/>
+    <nav className="main-nav">{sections.map(([url,label])=><Link key={url} href={url}
+      aria-current={router.pathname===url?'page':undefined}>{label}</Link>)}</nav>
+    <form className="quick" role="search" onSubmit={e=>{
+      e.preventDefault();const q=search.current.value.trim();
+      router.push({pathname:'/search',query:q?{q}:{}});
+      search.current.blur();
     }}>
-      <div className="container" style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        height: '56px',
-      }}>
-        {/* Logo */}
-        <Link href="/" style={{ fontWeight: 700, fontSize: '1.15rem', letterSpacing: '-0.02em', textDecoration: 'none' }}>
-          InkSpace
-        </Link>
-
-        {/* Search */}
-        <form
-          onSubmit={(e) => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) router.push(`/search?q=${encodeURIComponent(q)}`); }}
-          style={{ display: 'flex', flex: 1, maxWidth: '320px', margin: '0 1.5rem' }}
-        >
-          <input
-            name="q"
-            placeholder="Search articles..."
-            defaultValue={router.query.q || ''}
-            style={{ fontSize: '0.85rem', padding: '0.45rem 0.85rem' }}
-          />
-        </form>
-
-        {/* Right side */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          {/* Theme toggle */}
-          <button
-            onClick={toggle}
-            className="btn btn-ghost"
-            style={{ padding: '0.4rem 0.65rem', fontSize: '1rem' }}
-            title="Toggle theme"
-          >
-            {theme === 'dark' ? '☀️' : '🌙'}
-          </button>
-
-          {user ? (
-            <>
-              {['admin', 'editor', 'contributor'].includes(user.role) && (
-                <Link href="/write" className="btn btn-primary">Write</Link>
-              )}
-              <div style={{ position: 'relative' }}>
-                <button
-                  onClick={() => setMenuOpen(!menuOpen)}
-                  style={{
-                    width: '34px', height: '34px',
-                    borderRadius: '50%',
-                    background: 'var(--bg-3)',
-                    border: '1px solid var(--border)',
-                    fontWeight: 600,
-                    fontSize: '0.875rem',
-                    color: 'var(--text)',
-                  }}
-                >
-                  {(user.full_name || user.username || 'U')[0].toUpperCase()}
-                </button>
-                {menuOpen && (
-                  <div style={{
-                    position: 'absolute', right: 0, top: '40px',
-                    background: 'var(--bg)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius-lg)',
-                    boxShadow: 'var(--shadow-lg)',
-                    minWidth: '160px',
-                    overflow: 'hidden',
-                    zIndex: 200,
-                  }}>
-                    {[
-                      { label: 'My Posts', href: '/my-posts' },
-                      ...(user.role === 'admin' ? [{label: 'Administration', href:'/admin'}] : []),
-                      { label:'Library & updates', href:'/library' },
-                      { label: 'Settings', href: '/settings' },
-                      { label: 'Profile', href: `/u/${user.username}` },
-                    ].map(({ label, href }) => (
-                      <Link
-                        key={href} href={href}
-                        onClick={() => setMenuOpen(false)}
-                        style={{ display: 'block', padding: '0.65rem 1rem', fontSize: '0.875rem', color: 'var(--text)' }}
-                      >
-                        {label}
-                      </Link>
-                    ))}
-                    <hr style={{ border: 'none', borderTop: '1px solid var(--border)' }} />
-                    <button
-                      onClick={handleLogout}
-                      style={{
-                        display: 'block', width: '100%', textAlign: 'left',
-                        padding: '0.65rem 1rem', fontSize: '0.875rem',
-                        background: 'none', borderRadius: 0,
-                        color: 'var(--danger)',
-                      }}
-                    >
-                      Logout
-                    </button>
-                  </div>
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              <Link href="/login" className="btn btn-ghost">Login</Link>
-              <Link href="/register" className="btn btn-primary">Sign up</Link>
-            </>
-          )}
-        </div>
+      <Search/><input ref={search} aria-label="Search articles" placeholder="Search articles" defaultValue={router.query.q||''} key={router.query.q||''}/><kbd>/</kbd>
+    </form>
+    <button className="icon theme" onClick={toggle} aria-label={'Switch to '+(theme==='light'?'dark':'light')+' mode'}>
+      {theme==='light'?<Moon/>:<Sun/>}
+    </button>
+    {!loading && (user ? <>
+      {canWrite(user)&&<Link className="btn btn-primary" href="/write"><PenLine/>Write</Link>}
+      <div className="userbox" ref={menu}>
+        <button aria-expanded={open} aria-label="Account menu" className="userbutton" onClick={()=>setOpen(!open)}>
+          <Avatar name={user.full_name||user.username} src={user.avatar_url}/><ChevronDown/>
+        </button>
+        {open&&<div className="popover panel">
+          <div className="who"><strong>{user.full_name||user.username}</strong><small>@{user.username}</small></div>
+          {sections.map(([url,label,Icon])=><Link key={url} href={url} onClick={()=>setOpen(false)}><Icon/>{label}</Link>)}
+          <Link href={'/u/'+user.username}><UserRound/>Profile</Link>
+          <Link href="/settings"><Settings/>Settings</Link>
+          <button onClick={async()=>{await logout();setOpen(false);router.push('/');}}><LogOut/>Sign out</button>
+        </div>}
       </div>
-    </nav>
-  );
+    </>:<><Link className="login-link" href="/login">Sign in</Link><Link className="btn btn-primary" href="/register">Join free</Link></>)}
+  </div></header>;
 }

@@ -14,7 +14,8 @@ export default function Settings() {
       window.location.assign('/u/' + user.username);
     } catch { setMessage('Check your profile details and try again.'); }
   }
-  return <main className="container-narrow" style={{paddingBlock:40}}>
+  return <main className="form-page panel">
+    <span className="eyebrow">Account</span>
     <h1>Profile settings</h1>
     {user.is_verified ? <p>Email verified</p> :
       <button className="btn btn-ghost" onClick={()=>api.post('/api/auth/account/verify')
