@@ -1,3 +1,4 @@
+import Markdown from 'react-markdown';
 import { useRouter } from 'next/router';
 import { useState, useEffect } from 'react';
 import { postsApi } from '../../utils/api';
@@ -103,7 +104,7 @@ export default function PostPage() {
         </div>
 
         {isAuthor && (
-          <Link href={`/edit/${post._id}`} className="btn btn-ghost" style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}>
+          <Link href={`/write?edit=${post._id}`} className="btn btn-ghost" style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}>
             Edit
           </Link>
         )}
@@ -117,11 +118,7 @@ export default function PostPage() {
       )}
 
       {/* Body */}
-      <div
-        className="article-body"
-        dangerouslySetInnerHTML={{ __html: post.body.replace(/\n/g, '<br/>') }}
-        style={{ marginBottom: '3rem' }}
-      />
+      <div className="article-body"><Markdown skipHtml>{post.body}</Markdown></div>
 
       <hr className="divider" />
 

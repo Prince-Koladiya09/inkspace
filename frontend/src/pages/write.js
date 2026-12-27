@@ -1,3 +1,4 @@
+import Markdown from 'react-markdown';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { postsApi, mediaApi } from '../utils/api';
@@ -213,11 +214,14 @@ export default function WritePage() {
         style={{ marginBottom: '1.5rem', fontSize: '0.875rem' }}
       />
 
-      {/* Body */}
+      <details style={{marginBottom:16}}>
+        <summary>Preview Markdown</summary>
+        <div className="article-body"><Markdown skipHtml>{form.body}</Markdown></div>
+      </details>
       <textarea
         value={form.body}
         onChange={e => change(f => ({ ...f, body: e.target.value }))}
-        placeholder="Write your article here..."
+        placeholder="Write in Markdown. Use ## for headings and **bold** for emphasis."
         rows={20}
         style={{
           fontFamily: 'Georgia, serif',
