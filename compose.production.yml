@@ -1,0 +1,38 @@
+x-required:
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Missing JWT_ACCESS_SECRET}
+  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Missing JWT_REFRESH_SECRET}
+  DB_PASSWORD: ${DB_PASSWORD:?Missing DB_PASSWORD}
+  SMTP_URL: ${SMTP_URL:?Missing SMTP_URL}
+  MAIL_FROM: ${MAIL_FROM:?Missing MAIL_FROM}
+  MINIO_PASSWORD: ${MINIO_PASSWORD:?Missing MINIO_PASSWORD}
+  MINIO_KEY: ${MINIO_KEY:?Missing MINIO_KEY}
+  INTERNAL_TOKEN: ${INTERNAL_TOKEN:?Missing INTERNAL_TOKEN}
+  BROKER_PASSWORD: ${BROKER_PASSWORD:?Missing BROKER_PASSWORD}
+  SITE_URL: ${SITE_URL:?Missing SITE_URL}
+  MEDIA_URL: ${MEDIA_URL:?Missing MEDIA_URL}
+  NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Missing NEXT_PUBLIC_API_URL}
+services:
+  mailpit:
+    profiles: ["dev"]
+  minio:
+    ports: !override ["127.0.0.1:9000:9000"]
+  postgres-auth:
+    ports: !reset []
+  postgres-comments:
+    ports: !reset []
+  auth-service:
+    ports: !reset []
+  post-service:
+    ports: !reset []
+  media-service:
+    ports: !reset []
+  rabbitmq:
+    ports: !reset []
+  comment-service:
+    ports: !reset []
+  search-service:
+    ports: !reset []
+  elasticsearch:
+    ports: !reset []
+  mongodb:
+    ports: !reset []
