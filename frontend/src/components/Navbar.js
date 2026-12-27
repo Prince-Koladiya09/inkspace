@@ -93,6 +93,7 @@ export default function Navbar() {
                     {[
                       { label: 'My Posts', href: '/my-posts' },
                       ...(user.role === 'admin' ? [{label: 'Administration', href:'/admin'}] : []),
+                      { label:'Library & updates', href:'/library' },
                       { label: 'Settings', href: '/settings' },
                       { label: 'Profile', href: `/u/${user.username}` },
                     ].map(({ label, href }) => (
