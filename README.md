@@ -1,8 +1,10 @@
 # InkSpace — Blog / CMS Microservices Platform
 
-A production-ready blog and content management platform built entirely on **microservices architecture** using Node.js, Next.js, MongoDB, PostgreSQL, Elasticsearch, RabbitMQ, and MinIO.
+A blog and content management platform built entirely on **microservices architecture** using Node.js, Next.js, MongoDB, PostgreSQL, Elasticsearch, RabbitMQ, and MinIO.
 
 ---
+
+See [Operations and deployment](ops/README.md) for the current Compose setup, environment variables, service recovery, monitoring and CI checks.
 
 ## Architecture Overview
 
@@ -93,7 +95,7 @@ inkspace/
 │
 ├── api-gateway/                     ← Express proxy + auth middleware
 │   └── src/
-│       ├── routes/proxy.routes.js   All route → service mappings
+│       ├── app.js                   Active route → service mappings
 │       ├── middleware/
 │       │   ├── auth.middleware.js   JWT verify + role check
 │       │   └── rateLimiter.js       Per-route rate limits
@@ -160,26 +162,26 @@ Install these before starting:
 ### Step 1 — Clone
 
 ```bash
-git clone https://github.com/yourusername/inkspace.git
+git clone https://github.com/Prince-Koladiya09/inkspace.git
 cd inkspace
 ```
 
 ### Step 2 — Start all infrastructure + services
 
 ```bash
-docker-compose up --build -d
+docker compose up --build -d --wait
 ```
 
 This starts everything:
 - 2× PostgreSQL, MongoDB, MinIO, RabbitMQ, Elasticsearch
 - 5 microservices + API Gateway + Next.js Frontend
 
-### Step 3 — Run database migrations
+### Step 3 - Optional local sample accounts
+
+The auth and comment containers migrate automatically. To create demo accounts for local testing, run:
 
 ```bash
-docker exec inkspace_auth    node src/config/migrate.js
-docker exec inkspace_auth    node src/config/seed.js
-docker exec inkspace_comment node src/config/migrate.js
+docker compose exec auth-service node src/config/seed.js
 ```
 
 ### Step 4 — Open the app
@@ -191,6 +193,7 @@ docker exec inkspace_comment node src/config/migrate.js
 | http://localhost:15672 | RabbitMQ UI (inkspace / inkspace_secret) |
 | http://localhost:9001 | MinIO UI (minioadmin / minioadmin) |
 | http://localhost:9200 | Elasticsearch |
+| http://localhost:8025 | Mailpit development inbox |
 
 **Default login credentials (after seed):**
 ```
