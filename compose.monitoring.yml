@@ -1,4 +1,40 @@
+x-tracing: &tracing
+  NODE_OPTIONS: --require=/shared/telemetry.js
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://jaeger:4318/v1/traces
+  OTEL_METRICS_EXPORTER: none
+  OTEL_LOGS_EXPORTER: none
+  OTEL_NODE_ENABLED_INSTRUMENTATIONS: http,express,pg,mongodb,amqplib,ioredis,winston
 services:
+  jaeger:
+    image: jaegertracing/all-in-one:1.65.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports: ["127.0.0.1:16686:16686"]
+  post-service:
+    environment:
+      <<: *tracing
+      OTEL_SERVICE_NAME: post-service
+  auth-service:
+    environment:
+      <<: *tracing
+      OTEL_SERVICE_NAME: auth-service
+  media-service:
+    environment:
+      <<: *tracing
+      OTEL_SERVICE_NAME: media-service
+  comment-service:
+    environment:
+      <<: *tracing
+      OTEL_SERVICE_NAME: comment-service
+  search-service:
+    environment:
+      <<: *tracing
+      OTEL_SERVICE_NAME: search-service
+  api-gateway:
+    environment:
+      <<: *tracing
+      OTEL_SERVICE_NAME: api-gateway
   prometheus:
     image: prom/prometheus:v2.55.1
     volumes:

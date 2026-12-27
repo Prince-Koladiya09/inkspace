@@ -5,6 +5,8 @@ WORKDIR /app
 COPY auth-service/package*.json ./
 RUN npm ci --omit=dev
 
+COPY shared/package*.json /shared/
+RUN npm --prefix /shared ci --omit=dev
 COPY shared /shared
 COPY auth-service/src ./src
 
