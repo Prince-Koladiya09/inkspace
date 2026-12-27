@@ -28,8 +28,6 @@ app.use(cors({
   exposedHeaders: ['X-Correlation-ID', 'X-Request-ID', 'X-API-Version', 'X-RateLimit-Limit', 'X-RateLimit-Remaining'],
 }));
 
-// ── Body parsing (only for non-proxy routes) ────────────────────
-app.use(express.json({ limit: '10kb' }));
 
 // ── Distributed tracing — must be first ────────────────────────
 app.use(tracingMiddleware);
@@ -52,7 +50,8 @@ const SERVICES = {
 // ── Proxy factory ───────────────────────────────────────────────
 function makeProxy(serviceUrl) {
   return proxy(serviceUrl, {
-    proxyReqPathResolver: (req) => req.originalUrl,
+    proxyReqPathResolver: (req) => req.url,
+    parseReqBody: false,
 
     // Forward tracing headers to downstream service
     proxyReqOptDecorator: (proxyReqOpts, srcReq) => {
@@ -149,6 +148,7 @@ app.get  ('/api/users',                   authenticate, requireRole('admin'), ma
 
 // ── POST SERVICE routes ─────────────────────────────────────────
 app.get   ('/api/posts',             apiLimiter, optionalAuth, makeProxy(SERVICES.post));
+app.get('/api/posts/id/:id', authenticate, makeProxy(SERVICES.post));
 app.get   ('/api/posts/my',          authenticate, makeProxy(SERVICES.post));
 app.get   ('/api/posts/:slug',       apiLimiter, optionalAuth, makeProxy(SERVICES.post));
 app.post  ('/api/posts',             authenticate, requireRole('admin','editor','contributor'), makeProxy(SERVICES.post));
