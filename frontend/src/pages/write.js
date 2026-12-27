@@ -54,10 +54,7 @@ export default function WritePage() {
     if (!file) return;
     setUploading(true);
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('folder', 'covers');
-      const { data } = await mediaApi.upload(fd);
+      const { data } = await mediaApi.upload(file);
       setForm(f => ({ ...f, coverImageUrl: data.data.url }));
     } catch (err) {
       setError('Image upload failed. Please try again.');

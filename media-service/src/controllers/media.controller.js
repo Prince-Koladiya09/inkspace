@@ -30,7 +30,7 @@ async function uploadImage(req, res, next) {
 
     const ext      = path.extname(req.file.originalname).toLowerCase().replace('.', '') || 'jpg';
     const filename = `${uuidv4()}.webp`; // Always convert to webp for efficiency
-    const key      = buildKey(safeFolder, filename);
+    const key      = buildKey(req.user.sub + '/' + safeFolder, filename);
 
     // Process image with sharp: resize, convert to webp, strip metadata
     let processedBuffer = sharp(req.file.buffer).rotate(); // auto-rotate from EXIF
@@ -92,7 +92,7 @@ async function uploadMultiple(req, res, next) {
 
     const uploaded = await Promise.all(req.files.map(async (file) => {
       const filename = `${uuidv4()}.webp`;
-      const key      = buildKey(safeFolder, filename);
+      const key      = buildKey(req.user.sub + '/' + safeFolder, filename);
 
       const finalBuffer = await sharp(file.buffer)
         .rotate()
@@ -130,7 +130,7 @@ async function getPresignedUrl(req, res, next) {
       return res.status(400).json({ success: false, message: 'Unsupported content type' });
     }
 
-    const key = buildKey(folder, `${uuidv4()}-${filename}`);
+    const key = buildKey(req.user.sub + '/' + folder, `${uuidv4()}-${filename}`);
     const command = new PutObjectCommand({ Bucket: BUCKET, Key: key, ContentType: contentType });
     const signedUrl = await getSignedUrl(s3Client, command, { expiresIn: 300 }); // 5 min
 
@@ -146,7 +146,10 @@ async function deleteFile(req, res, next) {
     const { key } = req.body;
     if (!key) return res.status(400).json({ success: false, message: 'key required' });
 
-    // Only allow deleting own files (key starts with userId prefix or admin)
+    if (typeof key !== 'string' || key.includes('..') ||
+        (req.user.role !== 'admin' && !key.startsWith(req.user.sub + '/'))) {
+      return res.status(403).json({ message: 'File ownership required' });
+    }
     await s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: key }));
 
     logger.info('File deleted', { key, userId: req.user.sub });

@@ -120,8 +120,8 @@ export const mediaApi = {
   delete: (key) => api.delete('/api/media', { data: { key } }),
   
   // Get presigned URL for upload
-  getPresign: (filename, folder = 'covers') => 
-    api.get('/api/media/presign', { params: { filename, folder } }),
+  getPresign: (filename, contentType, folder = 'covers') => 
+    api.get('/api/media/presign', { params: { filename, contentType, folder } }),
 };
 
 export default api;
