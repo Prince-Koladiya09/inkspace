@@ -264,6 +264,8 @@ services:
     restart: unless-stopped
     environment:
       # Points to gateway — inside Docker network use service name
+      POST_SERVICE_URL: http://post-service:3002
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
       NEXT_PUBLIC_API_URL: http://localhost:8080
     depends_on:
       - api-gateway

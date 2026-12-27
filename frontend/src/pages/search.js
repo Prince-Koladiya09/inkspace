@@ -106,20 +106,14 @@ export default function SearchPage() {
             <Link href={`/post/${hit.slug}`}>
               <h2
                 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.4rem', lineHeight: 1.35, color: 'var(--text)' }}
-                dangerouslySetInnerHTML={{
-                  __html: hit.highlight?.title?.[0] || hit.title
-                }}
-              />
+                >{hit.title}</h2>
             </Link>
 
             {/* Excerpt with highlight */}
             {(hit.highlight?.excerpt?.[0] || hit.excerpt) && (
               <p
                 style={{ fontSize: '0.875rem', color: 'var(--text-2)', lineHeight: 1.6, marginBottom: '0.6rem' }}
-                dangerouslySetInnerHTML={{
-                  __html: hit.highlight?.excerpt?.[0] || hit.excerpt
-                }}
-              />
+                >{hit.excerpt}</p>
             )}
 
             {/* Meta */}

@@ -1,48 +1,22 @@
 import Markdown from 'react-markdown';
-import { useRouter } from 'next/router';
-import { useState, useEffect } from 'react';
-import { postsApi } from '../../utils/api';
+import Head from 'next/head';
 import { useAuth } from '../../utils/AuthContext';
 import ArticleActions from '../../components/ArticleActions';
 import Comments from '../../components/Comments';
 import Link from 'next/link';
 
-export default function PostPage() {
-  const router = useRouter();
-  const { slug } = router.query;
-  const { user } = useAuth();
-  const [post, setPost]     = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]   = useState(null);
+export async function getServerSideProps({params}) {
+  const origin = process.env.POST_SERVICE_URL || 'http://localhost:3002';
+  const response = await fetch(origin + '/api/posts/' + encodeURIComponent(params.slug),
+    {signal:AbortSignal.timeout(5000)});
+  if (response.status === 404) return { notFound:true };
+  if (!response.ok) throw Error('Article service unavailable');
+  const { data } = await response.json();
+  return { props:{post:data.post, site:process.env.SITE_URL || 'http://localhost:3000'} };
+}
 
-  useEffect(() => {
-    if (!slug) return;
-    postsApi.get(slug)
-      .then(({ data }) => setPost(data.data.post))
-      .catch(() => setError('Article not found.'))
-      .finally(() => setLoading(false));
-  }, [slug]);
-
-  if (loading) return (
-    <div className="container-narrow" style={{ paddingTop: '3rem' }}>
-      <div className="skeleton" style={{ height: '16px', width: '100px', marginBottom: '1.5rem' }} />
-      <div className="skeleton" style={{ height: '40px', width: '90%', marginBottom: '1rem' }} />
-      <div className="skeleton" style={{ height: '16px', width: '60%', marginBottom: '2rem' }} />
-      {[1,2,3,4,5].map(i => (
-        <div key={i} className="skeleton" style={{ height: '14px', width: `${75 + Math.random()*25}%`, marginBottom: '0.75rem' }} />
-      ))}
-    </div>
-  );
-
-  if (error) return (
-    <div className="container-narrow" style={{ paddingTop: '3rem', textAlign: 'center' }}>
-      <p style={{ color: 'var(--text-2)', marginBottom: '1.5rem' }}>{error}</p>
-      <Link href="/" className="btn btn-ghost">← Back home</Link>
-    </div>
-  );
-
-  if (!post) return null;
-
+export default function PostPage({post,site}) {
+  const {user} = useAuth();
   const date = post.publishedAt
     ? new Date(post.publishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
     : '';
@@ -51,6 +25,14 @@ export default function PostPage() {
 
   return (
     <div className="container-narrow" style={{ paddingTop: '2.5rem' }}>
+      <Head>
+        <title>{(post.seo?.metaTitle || post.title) + ' | InkSpace'}</title>
+        <meta name="description" content={post.seo?.metaDescription || post.excerpt || post.body.slice(0,155)}/>
+        <meta property="og:title" content={post.title}/>
+        <meta property="og:type" content="article"/>
+        {post.coverImageUrl && <meta property="og:image" content={post.coverImageUrl}/>}
+        <link rel="canonical" href={site+'/post/'+post.slug}/>
+      </Head>
       {/* Tags */}
       <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
         {post.tags?.map(tag => (
