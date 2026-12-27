@@ -7,7 +7,8 @@ async function getProfile(req, res, next) {
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
-    res.json({ success: true, data: { user } });
+    const { id, username, full_name, bio, avatar_url, created_at } = user;
+    res.json({ success: true, data: { user: { id, username, full_name, bio, avatar_url, created_at } } });
   } catch (err) {
     next(err);
   }

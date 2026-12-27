@@ -43,7 +43,7 @@ async function updateById(id, fields) {
   let idx = 1;
 
   for (const [key, val] of Object.entries(fields)) {
-    if (allowed.includes(key)) {
+    if (val !== undefined && allowed.includes(key)) {
       updates.push(`${key} = $${idx++}`);
       values.push(val);
     }

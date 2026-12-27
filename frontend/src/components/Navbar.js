@@ -92,6 +92,7 @@ export default function Navbar() {
                   }}>
                     {[
                       { label: 'My Posts', href: '/my-posts' },
+                      { label: 'Settings', href: '/settings' },
                       { label: 'Profile', href: `/u/${user.username}` },
                     ].map(({ label, href }) => (
                       <Link

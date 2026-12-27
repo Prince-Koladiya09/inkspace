@@ -42,7 +42,7 @@ const changePasswordRules = [
 const updateProfileRules = [
   body('fullName').optional().trim().isLength({ min: 2, max: 100 }),
   body('bio').optional().trim().isLength({ max: 500 }),
-  body('avatarUrl').optional().isURL().withMessage('Must be a valid URL'),
+  body('avatarUrl').optional({ nullable: true }).isURL({ protocols:['https','http'], require_protocol:true }).withMessage('Must be a valid URL'),
 ];
 
 module.exports = {
