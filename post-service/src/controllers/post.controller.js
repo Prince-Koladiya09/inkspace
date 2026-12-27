@@ -45,7 +45,10 @@ async function getPostBySlug(req, res, next) {
 
     if (!post) return res.status(404).json({ success: false, message: 'Post not found' });
 
-    res.json({ success: true, data: { post } });
+    const related = await Post.find({
+      _id: { $ne: post._id }, tags: { $in: post.tags }, status: 'published'
+    }, 'slug title').sort({publishedAt:-1}).limit(3).lean();
+    res.json({ success: true, data: { post: { ...post, related } } });
   } catch (err) {
     next(err);
   }
@@ -67,6 +70,15 @@ async function myPosts(req, res, next) {
       Post.countDocuments(filter),
     ]);
 
+    const { Entry } = require('../routes/library');
+    const totals = await Entry.aggregate([
+      { $match:{target:{$in:posts.map(p=>String(p._id))},kind:{$in:['like','bookmark','read']}} },
+      { $group:{_id:{target:'$target',kind:'$kind'},total:{$sum:1}} }
+    ]);
+    for (const post of posts) {
+      post.metrics = Object.fromEntries(totals.filter(t=>t._id.target===String(post._id))
+        .map(t=>[t._id.kind,t.total]));
+    }
     res.json({
       success: true,
       data: { posts, pagination: { total, page, limit, totalPages: Math.ceil(total / limit) } },

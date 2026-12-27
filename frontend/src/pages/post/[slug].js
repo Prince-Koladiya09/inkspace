@@ -124,6 +124,10 @@ export default function PostPage() {
 
       <hr className="divider" />
 
+      {post.related?.length > 0 && <aside style={{marginBlock:32}}>
+        <h2>Related articles</h2>
+        {post.related.map(item=><p key={item._id}><Link href={'/post/'+item.slug}>{item.title}</Link></p>)}
+      </aside>}
       {/* Comments section */}
       <Comments postId={post._id} />
     </div>

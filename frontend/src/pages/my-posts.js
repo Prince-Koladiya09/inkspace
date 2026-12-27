@@ -123,6 +123,7 @@ export default function MyPosts() {
                     {post.commentCount > 0 && <span>{post.commentCount} comments</span>}
                     <span>{post.readingTimeMinutes || 1} min read</span>
                   </div>
+                  <small>{post.metrics|.read || 0} signed-in readers | {post.metrics|.like || 0} likes | {post.metrics|.bookmark || 0} saves</small>
                 </div>
 
                 {/* Actions */}
