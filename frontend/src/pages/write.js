@@ -19,8 +19,8 @@ export default function WritePage() {
   // Load existing post if editing
   useEffect(() => {
     if (edit) {
-      postsApi.my({}).then(({ data }) => {
-        const post = data.data.posts.find(p => p._id === edit);
+      postsApi.editable(edit).then(({ data }) => {
+        const post = data.data.post;
         if (post) {
           setForm({
             title:         post.title || '',
@@ -31,7 +31,7 @@ export default function WritePage() {
             coverImageUrl: post.coverImageUrl || '',
           });
         }
-      }).catch(console.error);
+      }).catch(() => setError('Could not open article'));
     }
   }, [edit]);
 
@@ -87,6 +87,7 @@ export default function WritePage() {
       } else {
         const { data } = await postsApi.create(payload);
         setSaved(status === 'published' ? 'Published!' : 'Draft saved!');
+        if (status === 'draft') await router.replace('/write?edit=' + data.data.post._id);
         if (status === 'published') {
           setTimeout(() => router.push(`/post/${data.data.post.slug}`), 800);
         }

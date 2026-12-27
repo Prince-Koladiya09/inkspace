@@ -5,6 +5,7 @@ const { validate, createPostRules, updatePostRules } = require('../validators/po
 
 // Public
 router.get('/',          PostController.listPosts);
+router.get('/id/:id', authenticate, PostController.editablePost);
 router.get('/my',        authenticate, PostController.myPosts);
 router.get('/:slug',     PostController.getPostBySlug);
 

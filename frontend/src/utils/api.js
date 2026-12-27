@@ -51,6 +51,7 @@ export const authApi = {
 export const postsApi = {
   list:    (params) => api.get('/api/posts', { params }),
   get:     (slug)   => api.get(`/api/posts/${slug}`),
+  editable: id => api.get(`/api/posts/id/${id}`),
   my:      (params) => api.get('/api/posts/my', { params }),
   create:  (data)   => api.post('/api/posts', data),
   update:  (id, data) => api.patch(`/api/posts/${id}`, data),

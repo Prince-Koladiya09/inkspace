@@ -232,7 +232,18 @@ async function incrementCommentCount(req, res, next) {
   }
 }
 
+async function editablePost(req, res, next) {
+  try {
+    const post = await Post.findById(req.params.id).lean();
+    if (!post || (post.authorId !== req.user.sub && req.user.role !== 'admin')) {
+      return res.status(404).json({ message: 'Article unavailable' });
+    }
+    res.json({ success: true, data: { post } });
+  } catch (error) { next(error); }
+}
+
 module.exports = {
+  editablePost,
   listPosts,
   getPostBySlug,
   myPosts,
