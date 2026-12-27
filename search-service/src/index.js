@@ -16,7 +16,7 @@ async function startServer() {
     await connectElasticsearch();
     await startConsumer();
 
-    mountHealthRoutes(app, 'search-service', {
+    mountHealthRoutes(app.locals.probes, 'search-service', {
       elasticsearch: () => checks.elasticsearchCheck(client),
       rabbitmq:      () => checks.rabbitmqCheck(getChannel()),
     });

@@ -14,7 +14,7 @@ async function startServer() {
   try {
     await testConnection();
 
-    mountHealthRoutes(app, 'comment-service', {
+    mountHealthRoutes(app.locals.probes, 'comment-service', {
       postgresql: () => checks.postgresCheck(pool),
     });
 

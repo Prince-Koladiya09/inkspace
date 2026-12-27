@@ -18,7 +18,7 @@ async function startServer() {
     await connectRabbitMQ();
 
     // Mount health routes
-    mountHealthRoutes(app, 'post-service', {
+    mountHealthRoutes(app.locals.probes, 'post-service', {
       mongodb:  () => checks.mongoCheck(mongoose),
       rabbitmq: () => checks.rabbitmqCheck(getChannel()),
     });

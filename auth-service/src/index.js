@@ -15,7 +15,7 @@ async function startServer() {
     await testConnection();
 
     // Mount health check routes with DB check
-    mountHealthRoutes(app, 'auth-service', {
+    mountHealthRoutes(app.locals.probes, 'auth-service', {
       postgresql: () => checks.postgresCheck(pool),
     });
 

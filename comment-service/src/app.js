@@ -25,6 +25,10 @@ app.use((req, res, next) => {
 
 app.use('/api/comments', commentRoutes);
 
+const probes = express.Router();
+app.use(probes);
+app.locals.probes = probes;
+
 app.use((req, res) => {
   res.status(404).json({ success: false, errorCode: 'NOT_FOUND', message: 'Route not found' });
 });

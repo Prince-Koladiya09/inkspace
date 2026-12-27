@@ -14,7 +14,7 @@ async function startServer() {
   try {
     await ensureBucketExists();
 
-    mountHealthRoutes(app, 'media-service', {
+    mountHealthRoutes(app.locals.probes, 'media-service', {
       minio_s3: () => checks.s3Check(s3Client, BUCKET),
     });
 

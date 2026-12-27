@@ -46,6 +46,10 @@ app.use('/api/auth',  authLimiter, authRoutes);
 app.use('/api/users', userRoutes);
 
 // 404
+const probes = express.Router();
+app.use(probes);
+app.locals.probes = probes;
+
 app.use((req, res) => {
   res.status(404).json({ success: false, errorCode: 'NOT_FOUND', message: 'Route not found' });
 });
