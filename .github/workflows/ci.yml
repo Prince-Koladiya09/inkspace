@@ -1,0 +1,70 @@
+name: InkSpace CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: '*/package-lock.json'
+      - name: Install locked dependencies
+        run: |
+          for package in api-gateway shared *-service frontend; do
+            npm --prefix "$package" ci --no-audit
+          done
+      - run: npm --prefix tests test
+      - run: npm --prefix frontend run build
+      - name: Validate deployment overlays
+        run: |
+          docker compose config --quiet
+          export GRAFANA_PASSWORD=ci
+          for var in $(sed -n 's/^  \([A-Z_]*\): .*/\1/p' compose.production.yml); do
+            export "$var=ci"
+          done
+          docker compose -f docker-compose.yml -f compose.production.yml -f compose.monitoring.yml config --quiet
+          for script in ops/*.sh run-migrations.sh; do bash -n "$script"; done
+  integration:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      COMPOSE_PROJECT_NAME: inkspace-check
+      COMPOSE_FILE: docker-compose.yml:compose.check.yml
+      COMPOSE_PARALLEL_LIMIT: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo sysctl -w vm.max_map_count=262144
+      - run: docker compose up -d --build --wait --wait-timeout 240
+      - name: Exercise publishing and load
+        run: |
+          docker compose exec -T auth-service node src/config/seed.js >/dev/null
+          node tests/stack.js
+          docker compose exec -T auth-service node - < tests/account.js
+          npm --prefix tests run test:load
+      - name: Verify delivery after broker interruption
+        run: |
+          docker compose stop rabbitmq
+          node tests/stack.js --recover
+      - name: Restore database backups in disposable containers
+        run: |
+          bash ops/backup.sh backups/check
+          bash ops/verify-backup.sh backups/check
+      - if: failure()
+        run: docker compose logs --tail 50
+      - if: always()
+        run: docker compose down -v
